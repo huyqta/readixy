@@ -28,7 +28,7 @@ function clean(text: string): string {
     .split("\n")
     .map((l) => l.replace(/[\s ]+/g, " ").trim())
     .join("\n")
-    .replace(/\n{2,}/g, "\n")
+    .replace(/\n{3,}/g, "\n\n") // giữ 1 dòng trống giữa các khổ thơ
     .trim();
 }
 
@@ -38,6 +38,7 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
   let block: { type: Paragraph["type"]; text: string; depth: number } | null = null;
   let skipDepth = 0;
   let supDepth = 0;
+  let preDepth = 0;
 
   const inFootnotes = () => stack.some((s) => s.footnotes);
   const push = (type: Paragraph["type"], raw: string) => {
@@ -63,6 +64,7 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
         stack.push({ name, footnotes });
         if (SKIP.has(name)) skipDepth++;
         if (name === "sup") supDepth++;
+        if (name === "pre") preDepth++;
         if (name === "br" && block) block.text += "\n";
         if (name === "hr" && !block) push("separator", "");
         if (block || !BLOCKS.has(name)) return;
@@ -76,7 +78,10 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
       },
       ontext(text) {
         if (skipDepth || !block) return;
-        block.text += supDepth ? text.replace(/\d/g, (d) => SUPERSCRIPT[d]) : text;
+        // Như trình duyệt: xuống dòng trong mã nguồn chỉ là khoảng trắng (Gutenberg ngắt dòng ~72 ký tự).
+        // Ngắt dòng thật chỉ đến từ <br> (thơ) hoặc nội dung trong <pre>.
+        const t = preDepth ? text : text.replace(/[ \t\r\n\f]+/g, " ");
+        block.text += supDepth ? t.replace(/\d/g, (d) => SUPERSCRIPT[d]) : t;
       },
       onclosetag(name) {
         if (block && stack.length === block.depth) {
@@ -85,6 +90,7 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
         }
         if (SKIP.has(name)) skipDepth--;
         if (name === "sup") supDepth--;
+        if (name === "pre") preDepth--;
         stack.pop();
       },
     },

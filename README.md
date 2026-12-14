@@ -31,6 +31,16 @@ pnpm --filter @readixy/web build && pnpm --filter @readixy/web e2e   # E2E
 
 Nếu Playwright báo thiếu trình duyệt mà máy đã có sẵn Chromium: `PW_CHROMIUM_PATH=/đường/dẫn/chrome pnpm --filter @readixy/web e2e`.
 
+## Chuyển đổi output pipeline dịch → sách song ngữ
+
+```bash
+pnpm convert:pipeline <translated_chapters_json> --out out/bilingual   # tạo <book_id>/manifest.json + chapters/
+pnpm validate:content out/bilingual --strict                             # kiểm tra căn đoạn EN–VI
+cd apps/web && CONTENT_SOURCE=dir CONTENT_DIR=../../out/bilingual pnpm dev  # xem trước
+```
+
+Chi tiết: [readixy_docs/docs/bilingual_export_spec_vn.md](readixy_docs/docs/bilingual_export_spec_vn.md) mục 0.
+
 ## Kết nối dữ liệu thật (R2 + D1)
 
 Nguồn `cloudflare` (`apps/web/lib/server/cloudflare-source.ts`) đọc:

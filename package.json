@@ -8,7 +8,8 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "validate:content": "tsx scripts/validate-content.ts",
-    "build:samples": "tsx scripts/build-samples.ts"
+    "build:samples": "tsx scripts/build-samples.ts",
+    "convert:pipeline": "tsx scripts/convert-pipeline-output.ts"
   },
   "devDependencies": {
     "tsx": "^4.20.0",

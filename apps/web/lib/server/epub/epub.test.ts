@@ -69,3 +69,20 @@ describe("index → manifest", () => {
     expect(m.chapters[1]).toMatchObject({ index: 1, id: "s2", path: "OEBPS/ch_002.xhtml", title: { vi: "Chương 1: Xuống hang Thỏ" } });
   });
 });
+
+describe("xhtmlToParagraphs: khoảng trắng", () => {
+  it("xuống dòng trong mã nguồn → dấu cách; <br> và <pre> giữ ngắt dòng", () => {
+    const html = `<p>\nAlice was beginning to get very tired of sitting by her sister on the bank, and\nof having nothing to do.\n</p>
+<p class="poem">\n“How doth the little crocodile<br/>\n    Improve his shining tail,\n</p>
+<pre>\n     Hearthrug,\n       near the Fender,\n</pre>`;
+    const [p, poem, pre] = xhtmlToParagraphs(html, { lang: "en", idPrefix: "s1" });
+    expect(p.en).toBe("Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do.");
+    expect(poem).toMatchObject({ type: "poem", en: "“How doth the little crocodile\nImprove his shining tail," });
+    expect(pre.en).toBe("Hearthrug,\nnear the Fender,");
+  });
+});
+
+it("giữ đúng một dòng trống giữa hai khổ thơ", () => {
+  const [poem] = xhtmlToParagraphs(`<p class="poem">A<br/>B<br/>\n<br/>\n<br/>C</p>`, { lang: "en", idPrefix: "s1" });
+  expect(poem.en).toBe("A\nB\n\nC");
+});

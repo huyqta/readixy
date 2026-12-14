@@ -3,6 +3,25 @@
 > Dành cho pipeline dịch sách. Phiên bản định dạng: `schema_version: 1`.
 > Nguồn chuẩn của schema: `packages/content-schema/src/book.ts` (Zod). JSON Schema sinh tự động: `packages/content-schema/json-schema/`.
 
+## 0. Cách nhanh nhất: chuyển đổi output hiện có của pipeline (không cần sửa pipeline)
+
+Pipeline dịch hiện tại đã sinh đủ dữ liệu: `translated_chapters_json/pg<ID>_bundle.json` (bản gốc EN theo chương)
+và `batch_*.json` (bản dịch VI cùng chương, giữ nguyên cấu trúc khối và class `poem`, `asterism`, `pre`...).
+Kiểm tra trên Alice (pg11): 12/12 chương khớp 1–1 từng khối, 0 cảnh báo căn đoạn.
+
+```bash
+# 1. chuyển đổi (dừng với exit 1 nếu có chương lệch số khối — không ghi gì cho sách đó)
+pnpm convert:pipeline <thư mục translated_chapters_json> --out out/bilingual --title-vi "Alice ở Xứ sở Thần tiên"
+# 2. kiểm tra căn đoạn
+pnpm validate:content out/bilingual --strict
+# 3. xem trước trong app trước khi upload
+cd apps/web && CONTENT_SOURCE=dir CONTENT_DIR=../../out/bilingual pnpm dev
+# 4. upload out/bilingual/<book_id>/ lên R2 tại bilingual/<book_id>/ rồi chạy câu UPDATE D1 mà script in ra
+```
+
+Quy tắc converter: bỏ tiêu đề chương ở đầu bản EN (đã có trong manifest); chương không có bản dịch bị bỏ qua;
+chú thích của người dịch (`footnotes`) thành các đoạn `note` chỉ có tiếng Việt ở cuối chương.
+
 ## 1. Mục tiêu
 
 Với mỗi sách đã dịch, pipeline xuất thêm **văn bản tiếng Anh và tiếng Việt đã ghép cặp theo từng đoạn**. App dùng các cặp này để:

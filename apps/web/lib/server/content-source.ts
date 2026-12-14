@@ -95,9 +95,18 @@ export function createSampleSource(): ContentSource {
 /* ---------- Chọn nguồn theo biến môi trường CONTENT_SOURCE ---------- */
 
 let sample: ContentSource | undefined;
+let dirSource: ContentSource | undefined;
 
+/** sample (mặc định) | dir (xem trước output converter, cần CONTENT_DIR) | cloudflare (D1 + R2) */
 export async function getContentSource(): Promise<ContentSource> {
-  if ((process.env.CONTENT_SOURCE ?? "sample") !== "cloudflare") return (sample ??= createSampleSource());
+  const kind = process.env.CONTENT_SOURCE ?? "sample";
+  if (kind === "dir") {
+    const dir = process.env.CONTENT_DIR;
+    if (!dir) throw new Error("CONTENT_SOURCE=dir cần biến CONTENT_DIR trỏ tới thư mục chứa <book_id>/manifest.json");
+    const { createDirSource } = await import("./dir-source");
+    return (dirSource ??= createDirSource(dir, (sample ??= createSampleSource())));
+  }
+  if (kind !== "cloudflare") return (sample ??= createSampleSource());
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const { env } = await getCloudflareContext({ async: true });
   const { createCloudflareSource } = await import("./cloudflare-source");

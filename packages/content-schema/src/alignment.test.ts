@@ -44,6 +44,18 @@ describe("checkAlignment", () => {
     expect(r.warnings).toEqual([]);
   });
 
+  it("so khớp nguyên từ: 'The' không khớp 'Theo'; 'Alice’s' và 'Alice¹' tính như 'Alice'", () => {
+    const r = checkAlignment(
+      ch([
+        { id: "p1", type: "text", en: "The Queen turned crimson with fury, and screamed at Alice’s face.", vi: "Nữ Hoàng giận đỏ mặt, thét vào mặt Alice¹." },
+        { id: "p2", type: "text", en: "Alice followed the others along the riverbank quietly.", vi: "Alice đi theo những người khác dọc bờ sông. Theo lệ thường." },
+        // chú thích trích nguyên văn không biến "The"/"Queen" thành mỏ neo
+        { id: "p3", type: "note", vi: "[1] Nguyên văn: “The Queen of Hearts”." },
+      ]),
+    );
+    expect(r.warnings).toEqual([]);
+  });
+
   it("thiếu một phía; bỏ qua note/separator và đoạn quá ngắn", () => {
     const r = checkAlignment(
       ch([
