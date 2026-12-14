@@ -9,9 +9,8 @@
     // "sample": dữ liệu mẫu đóng gói sẵn; "cloudflare": đọc R2 + D1 thật.
     "CONTENT_SOURCE": "sample"
   },
-  // Điền bucket_name / database_id thật trước khi đổi CONTENT_SOURCE sang "cloudflare".
   // Dev với dữ liệu thật mà không cần copy: thêm "remote": true vào từng binding (wrangler 4).
-  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "REPLACE_WITH_BOOKS_BUCKET" }],
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "gutenberg" }],
   // Chống cào (lib/server/guard.ts): giới hạn request API nội dung mỗi 60 giây.
   // Đếm theo từng PoP của Cloudflare (gần đúng) — hạn mức theo ngày trong D1 mới là lớp chặn chính.
   "ratelimits": [
@@ -20,7 +19,9 @@
   ],
   // Bí mật ký phiên đọc — KHÔNG ghi vào file này: `wrangler secret put READER_SESSION_SECRET`
   "d1_databases": [
-    { "binding": "CATALOG_DB", "database_name": "learnixy-reader", "database_id": "REPLACE_WITH_ID" },
-    { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "REPLACE_WITH_ID" }
+    { "binding": "CATALOG_DB", "database_name": "learnixy-reader", "database_id": "fd9f5207-8869-47b8-89de-30b241fefd80" },
+    // Worker chỉ gắn được D1 CÙNG account: "vocabulary" phải được chuyển sang account này trước,
+    // rồi điền ID mới (bản cũ 79ff5cdb-… nằm ở account khác nên không dùng được).
+    { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "REPLACE_WITH_NEW_VOCABULARY_ID" }
   ]
 }
