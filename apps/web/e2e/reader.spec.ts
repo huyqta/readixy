@@ -79,3 +79,19 @@ test("sách chỉ có tiếng Việt: hiện bản dịch, ẩn công cụ song 
   await page.getByRole("button", { name: "Cài đặt hiển thị" }).click();
   await expect(page.getByRole("dialog").getByText("Chế độ đọc")).toHaveCount(0);
 });
+
+test("API nội dung: không có phiên hoặc gọi từ trang khác thì bị chặn", async ({ request, page }) => {
+  // gọi thẳng như một script cào dữ liệu
+  const direct = await request.get("/api/books/aesop-fables-sample/chapters/0");
+  expect(direct.status()).toBe(401);
+  expect(await direct.json()).toMatchObject({ code: "session" });
+  const forged = await request.get("/api/books/aesop-fables-sample/chapters/0", { headers: { "Sec-Fetch-Site": "cross-site" } });
+  expect(forged.status()).toBe(403);
+  const session = await request.post("/api/session", { headers: { Origin: "https://evil.example" } });
+  expect(session.status()).toBe(403);
+  // trong app: tự xin phiên, đọc bình thường; nội dung không cho cache chung
+  const chapter = page.waitForResponse((r) => r.url().includes("/chapters/0") && r.status() === 200);
+  await page.goto("/read/aesop-fables-sample");
+  expect((await chapter).headers()["cache-control"]).toBe("private, max-age=3600");
+  await expect(page.getByRole("heading", { name: "The Fox and the Grapes" })).toBeVisible();
+});

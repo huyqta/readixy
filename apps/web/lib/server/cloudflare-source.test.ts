@@ -84,7 +84,7 @@ describe("cloudflare source", () => {
     expect(b).toMatchObject({
       bookId: "11",
       title: { vi: "Alice ở Xứ sở Thần tiên", en: "Alice's Adventures in Wonderland" },
-      coverUrl: "/api/covers/11/cover.jpg",
+      coverUrl: "/api/covers/11",
       hasEnglish: false,
       hasTranslation: true,
     });
@@ -128,12 +128,12 @@ describe("A1: JSON song ngữ trên R2", () => {
     "bilingual/11/manifest.json": JSON.stringify(biManifest),
     "bilingual/11/chapters/0.json": JSON.stringify(biChapter),
   };
-  const setupBi = (r2Files: Record<string, string> = files) => {
+  const setupBi = (r2Files: Record<string, string> = files, row: Record<string, unknown> = biRow) => {
     const s = setup([], r2Files);
     // thay hàng sách 11 bằng bản có bilingual_key
     const env = {
       BOOKS: s.r2,
-      CATALOG_DB: fakeD1({ books: [biRow] }, (sql, args, rows) => (sql.includes("WHERE b.id") ? rows.filter((r) => r.id === args[0]) : rows)),
+      CATALOG_DB: fakeD1({ books: [row] }, (sql, args, rows) => (sql.includes("WHERE b.id") ? rows.filter((r) => r.id === args[0]) : rows)),
       DICT_DB: s.dict,
     } as unknown as CloudflareBindings;
     return { src: createCloudflareSource(env), r2: s.r2 };
@@ -162,6 +162,12 @@ describe("A1: JSON song ngữ trên R2", () => {
     const m = (await src.getManifest("11"))!;
     expect(m.languages).toEqual(["vi"]);
     expect((await src.getChapter("11", 1))?.paragraphs[0].vi).toMatch(/^Alice bắt đầu/);
+  });
+
+  it("books.id khác số Gutenberg: khớp qua gutenberg_en_id, trả về theo books.id", async () => {
+    const { src } = setupBi(files, { ...biRow, id: "b-0011", gutenberg_en_id: 11 });
+    expect((await src.getManifest("b-0011"))?.book_id).toBe("b-0011");
+    expect((await src.getChapter("b-0011", 0))?.book_id).toBe("b-0011");
   });
 
   it("book_id trong manifest lệch D1 → báo lỗi rõ ràng", async () => {

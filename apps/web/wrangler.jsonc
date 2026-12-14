@@ -12,6 +12,13 @@
   // Điền bucket_name / database_id thật trước khi đổi CONTENT_SOURCE sang "cloudflare".
   // Dev với dữ liệu thật mà không cần copy: thêm "remote": true vào từng binding (wrangler 4).
   "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "REPLACE_WITH_BOOKS_BUCKET" }],
+  // Chống cào (lib/server/guard.ts): giới hạn request API nội dung mỗi 60 giây.
+  // Đếm theo từng PoP của Cloudflare (gần đúng) — hạn mức theo ngày trong D1 mới là lớp chặn chính.
+  "ratelimits": [
+    { "name": "RL_SESSION", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_IP", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
+  ],
+  // Bí mật ký phiên đọc — KHÔNG ghi vào file này: `wrangler secret put READER_SESSION_SECRET`
   "d1_databases": [
     { "binding": "CATALOG_DB", "database_name": "learnixy-reader", "database_id": "REPLACE_WITH_ID" },
     { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "REPLACE_WITH_ID" }

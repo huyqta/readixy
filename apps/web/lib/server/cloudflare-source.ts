@@ -74,10 +74,12 @@ const DICT_LOOKUP_SQL = `SELECT ${DICT_COLUMNS} FROM vocabulary_oxford WHERE low
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 const CEFR = /^(A1|A2|B1|B2|C1|C2)$/;
 
-export function coverUrl(coverKey: unknown): string | undefined {
-  const k = str(coverKey);
-  return k ? `/api/covers/${k.split("/").map(encodeURIComponent).join("/")}` : undefined;
+/** URL ảnh bìa theo mã sách — không lộ key R2; route tự tra cover_key trong D1. */
+export function coverUrl(bookId: unknown, coverKey: unknown): string | undefined {
+  return str(coverKey) ? `/api/covers/${encodeURIComponent(String(bookId))}` : undefined;
 }
+
+export const COVER_KEY_SQL = "SELECT cover_key FROM books WHERE id = ?1";
 
 export function mapCatalogRow(r: Row): BookSummary {
   const lang = str(r.language) ?? "vi";
@@ -89,7 +91,7 @@ export function mapCatalogRow(r: Row): BookSummary {
     cefrLevel: level && CEFR.test(level) ? (level as CefrLevel) : undefined,
     categories: [],
     chapterCount: Number(r.chapter_count ?? 0),
-    coverUrl: coverUrl(r.cover_key),
+    coverUrl: coverUrl(r.id, r.cover_key),
     hasTranslation: Number(r.has_vi ?? 0) === 1,
     // Có JSON song ngữ (A1) thì mới đọc song ngữ / tra từ được.
     hasEnglish: lang === "en" || Boolean(str(r.bilingual_key)),
@@ -125,9 +127,13 @@ export function createCloudflareSource(env: CloudflareBindings): ContentSource {
     const obj = await env.BOOKS.get(`${prefix}/manifest.json`);
     if (!obj) return null; // D1 đã đánh dấu nhưng file chưa lên R2 → dùng EPUB
     const manifest = manifestSchema.parse(await obj.json());
-    if (manifest.book_id !== String(row.id)) {
-      throw new Error(`manifest tại ${prefix} có book_id=${manifest.book_id}, khác D1 (${String(row.id)})`);
+    // Converter đặt book_id theo số Gutenberg (pg11 → "11"); D1 có thể dùng id khác.
+    // Chấp nhận khớp books.id HOẶC gutenberg_en_id, rồi chuẩn hoá về books.id cho client.
+    const ids = [String(row.id), str(String(row.gutenberg_en_id ?? ""))].filter(Boolean);
+    if (!ids.includes(manifest.book_id)) {
+      throw new Error(`manifest tại ${prefix} có book_id=${manifest.book_id}, không khớp D1 (id=${ids.join(" / gutenberg_en_id=")})`);
     }
+    manifest.book_id = String(row.id);
     return { kind: "bilingual", row, prefix, manifest };
   }
 
@@ -193,7 +199,7 @@ export function createCloudflareSource(env: CloudflareBindings): ContentSource {
         const obj = await env.BOOKS.get(`${book.prefix}/${ref.path}`);
         if (!obj) throw new Error(`Thiếu file chương ${book.prefix}/${ref.path}`);
         const chapter = chapterSchema.parse(await obj.json());
-        return { ...chapter, paragraphs: fillSentenceSpans(chapter.paragraphs) };
+        return { ...chapter, book_id: bookId, paragraphs: fillSentenceSpans(chapter.paragraphs) };
       }
       const { index } = book;
       const ch = spineChapters(index)[i];

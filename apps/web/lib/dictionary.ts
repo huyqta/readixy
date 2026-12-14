@@ -1,4 +1,5 @@
 import { dictBundleSchema, type DictEntry } from "@readixy/content-schema";
+import { apiFetch } from "./api";
 import { db } from "./db";
 import { lemmaCandidates } from "./lemmatize";
 
@@ -6,7 +7,7 @@ const VERSION_KEY = "dictVersion";
 let loading: Promise<void> | null = null;
 
 /** Tải bộ từ điển vào IndexedDB một lần (và khi server đổi version). */
-export function ensureDictionary(fetchImpl: typeof fetch = fetch): Promise<void> {
+export function ensureDictionary(fetchImpl: (url: string) => Promise<Response> = apiFetch): Promise<void> {
   loading ??= (async () => {
     const res = await fetchImpl("/api/dict/bundle");
     if (!res.ok) throw new Error(`Không tải được từ điển (${res.status})`);
@@ -40,7 +41,7 @@ export async function lookup(word: string): Promise<DictEntry | null> {
   if (local) return local;
   if (await db.meta.get(VERSION_KEY)) return null; // đã có đủ bộ từ điển mà vẫn không thấy
   for (const cand of lemmaCandidates(word)) {
-    const res = await fetch(`/api/dict/lookup?w=${encodeURIComponent(cand)}`).catch(() => null);
+    const res = await apiFetch(`/api/dict/lookup?w=${encodeURIComponent(cand)}`).catch(() => null);
     if (res?.ok) return (await res.json()) as DictEntry;
   }
   return null;

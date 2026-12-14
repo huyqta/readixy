@@ -19,6 +19,13 @@ cd apps/web && CONTENT_SOURCE=dir CONTENT_DIR=../../out/bilingual pnpm dev
 # 4. upload out/bilingual/<book_id>/ lên R2 tại bilingual/<book_id>/ rồi chạy câu UPDATE D1 mà script in ra
 ```
 
+**Hàng loạt trên R2** (`pnpm convert:r2`, xem đầu file `scripts/convert-r2.ts`): quét mọi key `…/pg<ID>_bundle.json`,
+lấy các `batch_*.json` cùng thư mục, ghi `bilingual/<ID>/chapters/*` rồi `manifest.json` sau cùng. Chạy lại thì bỏ qua cuốn
+đã xong (`--force` để làm lại). Không tự sửa D1: script sinh `out/r2-convert/bilingual_keys.sql`
+(`UPDATE books SET bilingual_key = … WHERE gutenberg_en_id = <ID>`) để bạn xem rồi tự chạy. Cuốn lệch chương bị loại,
+cuốn nghi lệch đoạn bị giữ lại (`--allow-suspect` để vẫn ghi). Chi tiết từng cuốn nằm ở `out/r2-convert/report.json`.
+Dữ liệu đi thẳng R2 ↔ máy chạy script qua API S3 có ký, không cần mở bucket ra internet.
+
 Quy tắc converter: bỏ tiêu đề chương ở đầu bản EN (đã có trong manifest); chương không có bản dịch bị bỏ qua;
 chú thích của người dịch (`footnotes`) thành các đoạn `note` chỉ có tiếng Việt ở cuối chương.
 

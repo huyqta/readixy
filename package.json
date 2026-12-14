@@ -9,9 +9,11 @@
     "typecheck": "pnpm -r typecheck",
     "validate:content": "tsx scripts/validate-content.ts",
     "build:samples": "tsx scripts/build-samples.ts",
-    "convert:pipeline": "tsx scripts/convert-pipeline-output.ts"
+    "convert:pipeline": "tsx scripts/convert-pipeline-output.ts",
+    "convert:r2": "tsx scripts/convert-r2.ts"
   },
   "devDependencies": {
+    "aws4fetch": "^1.0.20",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2",

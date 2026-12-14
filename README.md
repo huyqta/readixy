@@ -39,7 +39,16 @@ pnpm validate:content out/bilingual --strict                             # kiể
 cd apps/web && CONTENT_SOURCE=dir CONTENT_DIR=../../out/bilingual pnpm dev  # xem trước
 ```
 
+Hàng loạt, thẳng trên R2 (output pipeline nằm trên R2; khoá API R2 chỉ ở máy bạn):
+
+```bash
+R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_BUCKET=… pnpm convert:r2 --dry-run   # xem trước
+R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_BUCKET=… pnpm convert:r2
+wrangler d1 execute learnixy-reader --remote --file out/r2-convert/bilingual_keys.sql
+```
+
 Chi tiết: [readixy_docs/docs/bilingual_export_spec_vn.md](readixy_docs/docs/bilingual_export_spec_vn.md) mục 0.
+Bảo vệ nội dung khỏi bị cào + việc cần làm trên Cloudflare: [readixy_docs/docs/content_protection_vn.md](readixy_docs/docs/content_protection_vn.md).
 
 ## Kết nối dữ liệu thật (R2 + D1)
 

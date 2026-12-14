@@ -1,8 +1,9 @@
 import { manifestSchema, chapterSchema, type BookManifest, type Chapter } from "@readixy/content-schema";
+import { apiFetch } from "./api";
 import { db } from "./db";
 
 async function fetchJson(url: string): Promise<unknown> {
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.json();
 }
