@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "book_id": "aesop-fables-sample",
+  "index": 1,
+  "paragraphs": [
+    {
+      "id": "c2p0001",
+      "type": "text",
+      "en": "A Hare one day ridiculed the short feet and slow pace of the Tortoise, who replied, laughing: “Though you be swift as the wind, I will beat you in a race.”",
+      "vi": "Một hôm, Thỏ chế giễu đôi chân ngắn và dáng đi chậm chạp của Rùa. Rùa cười đáp: “Dù anh nhanh như gió, tôi vẫn sẽ thắng anh trong một cuộc đua.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            155
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            65
+          ],
+          [
+            66,
+            144
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c2p0002",
+      "type": "text",
+      "en": "The Hare, believing her assertion to be simply impossible, assented to the proposal; and they agreed that the Fox should choose the course and fix the goal.",
+      "vi": "Thỏ tin rằng lời khẳng định ấy là điều không thể, nên nhận lời ngay; hai bên thỏa thuận để Cáo chọn đường đua và cắm đích.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            156
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            122
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c2p0003",
+      "type": "text",
+      "en": "On the day appointed for the race the two started together. The Tortoise never for a moment stopped, but went on with a slow but steady pace straight to the end of the course.",
+      "vi": "Đến ngày đã hẹn, cả hai cùng xuất phát. Rùa không dừng lại lấy một khắc, cứ chậm mà chắc tiến thẳng tới cuối đường đua.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            59
+          ],
+          [
+            60,
+            175
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            39
+          ],
+          [
+            40,
+            119
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c2p0004",
+      "type": "text",
+      "en": "The Hare, lying down by the wayside, fell fast asleep. At last waking up, and moving as fast as he could, he saw the Tortoise had reached the goal, and was comfortably dozing after her fatigue.",
+      "vi": "Thỏ thì nằm nghỉ bên vệ đường rồi ngủ say. Khi tỉnh dậy và chạy hết tốc lực, Thỏ thấy Rùa đã về đích và đang thong thả chợp mắt sau chặng đường mệt nhọc.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            54
+          ],
+          [
+            55,
+            193
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            42
+          ],
+          [
+            43,
+            153
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c2p0005",
+      "type": "text",
+      "en": "Slow but steady wins the race.",
+      "vi": "Chậm mà chắc thì thắng cuộc.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            30
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            28
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "readixy-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "vars": {
+    // "sample": dữ liệu mẫu đóng gói sẵn; "cloudflare": đọc R2 + D1 thật.
+    "CONTENT_SOURCE": "sample"
+  },
+  // Điền tên bucket / database thật của bạn trước khi đổi CONTENT_SOURCE sang "cloudflare".
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "readixy-books" }],
+  "d1_databases": [
+    { "binding": "CONTENT_DB", "database_name": "readixy-content", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

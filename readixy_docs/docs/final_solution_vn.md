@@ -1,6 +1,6 @@
 # Readixy — Final Solution (bản để review & phê duyệt)
 
-> Ngày: 14/12/2026 · Trạng thái: **Chờ phê duyệt** · Nguồn: 4 tài liệu trong `readixy_docs/docs/`
+> Ngày: 14/12/2026 · Trạng thái: **Đã duyệt — đang implement M0–M2** (xem mục 10) · Nguồn: 4 tài liệu trong `readixy_docs/docs/`
 > Ký hiệu: **[Sự thật]** = có trong tài liệu gốc · **[Đề xuất]** = ý kiến của tôi · **[Giả định]** = cần bạn xác nhận
 
 ---
@@ -239,3 +239,28 @@ OPDS feed, export Anki CSV / Markdown, MoMo, đóng gói app di động.
 | Q2 | Paywall song ngữ (P9) | Free: song ngữ 3 chương đầu mỗi sách; Pro: không giới hạn. |
 | Q3 | Thứ tự milestone: làm M0–M2 (chạy local, không phụ thuộc dịch vụ ngoài) trước? | Có. |
 | Q4 | Tên sản phẩm/miền chính thức là "Readixy"? | Có. |
+
+---
+
+## 10. Quyết định đã chốt (14/12/2026) & thay đổi thiết kế kèm theo
+
+| # | Quyết định của bạn | Ảnh hưởng tới thiết kế |
+| :--- | :--- | :--- |
+| Q1 | Đã có ~800 sách dịch (mục tiêu 40.000 trong 3 tháng), nội dung trên **R2**, quản lý (catalog) trên **D1**. | **Catalog đọc từ D1 của bạn** — bỏ bảng `catalog_books` khỏi Supabase; Supabase chỉ giữ dữ liệu người dùng và tham chiếu sách bằng `book_id`. Mọi truy cập nội dung đi qua một adapter duy nhất (`apps/web/lib/server/content-source.ts`); khi có định dạng thật chỉ cần sửa ở đó. |
+| Q2 | Free đọc song ngữ 3 chương đầu mỗi sách; Pro không giới hạn. | Áp dụng ở M5 (paywall). M0–M2 chưa khóa gì. |
+| Q3 | Làm M0 → M1 → M2. Từ điển: **Oxford 5000 (A1–C2) + Merriam-Webster** đã có. | Thay P4/P5: không cần "từ điển rút gọn" tự xây — tải **toàn bộ ~5.000 mục** của bạn vào IndexedDB (nhẹ) để tra offline tức thì; D1 chỉ là dự phòng. Từ ngoài danh sách (tên riêng, từ hiếm) sẽ được AI giải thích ở M4. Cấp CEFR hiển thị ngay trên popup. |
+| Q4 | Tên sản phẩm: **Readixy**. | — |
+
+**Lưu ý license (nên kiểm tra, chưa chặn tiến độ):** danh sách Oxford 3000/5000 và API Merriam-Webster đều có điều khoản sử dụng riêng (API MW bản miễn phí dành cho mục đích phi thương mại). Trước khi thu phí, nên xác nhận quyền dùng thương mại hoặc thay bằng nguồn mở cho phần định nghĩa.
+
+### Kết quả M0–M2 (branch `claude/mvp-foundation`)
+
+| Milestone | Đã làm |
+| :--- | :--- |
+| M0 | Monorepo pnpm; `packages/content-schema` (Zod: manifest, chapter, từ điển + validator); script sinh/kiểm tra dữ liệu; Next.js 16 + Tailwind v4 + cấu hình OpenNext/Wrangler; CI GitHub Actions. |
+| M1 | Thư viện (tìm kiếm, lọc CEFR, "Đọc tiếp", % tiến độ); trình đọc 3 chế độ (Song song — 2 cột chung hàng theo `paragraph_id` nên luôn thẳng hàng, kéo tỉ lệ 20–80%; Chạm xem dịch qua nút **VI** ở lề — giải quyết P1; Đơn ngữ Anh/Việt); 5 theme, 4 font có tiếng Việt, cỡ chữ/giãn dòng/độ rộng; cài đặt chung vs. riêng từng sách; lưu & khôi phục vị trí đọc theo đoạn; cache chương trong IndexedDB + tải trước chương kế. |
+| M2 | Chạm từ → popup (nghĩa Việt, IPA, CEFR, phát âm, câu ngữ cảnh); lemmatize (`grapes`→`grape`, `hung`→`hang`); "Học từ này" → thẻ FSRS (`ts-fsrs`); trang Ôn tập 4 mức có hiển thị khoảng ôn kế tiếp + phím tắt; Memory Highlight (gạch chân = đang học, nền xanh = đã thuộc khi stability ≥ 21 ngày) + Word Lens (rê chuột xem nghĩa). |
+
+**Chưa làm / còn mở:** service worker để mở app hoàn toàn offline (hiện mới cache dữ liệu chương & từ điển), cử chỉ vuốt để xem bản dịch, đồng bộ Supabase (M3), AI (M4), thanh toán (M5). Bước build Cloudflare (`cf:build`) chưa xác minh được trong môi trường phát triển của tôi (bị hết bộ nhớ); `next build` và toàn bộ test đều đạt.
+
+**Cần từ bạn để nối dữ liệu thật:** 1 file `manifest.json` + 1 file chương mẫu trên R2, schema bảng sách và bảng từ điển trên D1 (hoặc file export của từ điển).

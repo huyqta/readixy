@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "book_id": "aesop-fables-sample",
+  "index": 2,
+  "paragraphs": [
+    {
+      "id": "c3p0001",
+      "type": "text",
+      "en": "The Ants were spending a fine winter's day drying grain collected in the summertime. A Grasshopper, perishing with famine, passed by and earnestly begged for a little food.",
+      "vi": "Vào một ngày đông đẹp trời, đàn Kiến đang phơi chỗ thóc gom được từ mùa hè. Một chú Châu Chấu đói lả đi ngang qua và tha thiết xin một chút thức ăn.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            84
+          ],
+          [
+            85,
+            172
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            75
+          ],
+          [
+            76,
+            148
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c3p0002",
+      "type": "text",
+      "en": "The Ants inquired of him, “Why did you not treasure up food during the summer?” He replied, “I had not leisure enough. I passed the days in singing.”",
+      "vi": "Đàn Kiến hỏi: “Sao mùa hè anh không để dành thức ăn?” Châu Chấu đáp: “Tôi chẳng có thời gian rảnh. Tôi mải ca hát suốt ngày.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            79
+          ],
+          [
+            80,
+            118
+          ],
+          [
+            119,
+            149
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            53
+          ],
+          [
+            54,
+            98
+          ],
+          [
+            99,
+            125
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c3p0003",
+      "type": "text",
+      "en": "They then said in derision: “If you were foolish enough to sing all the summer, you must dance supperless to bed in the winter.”",
+      "vi": "Đàn Kiến bèn chế nhạo: “Nếu anh dại dột ca hát suốt mùa hè, thì mùa đông anh đành nhảy múa rồi nhịn đói đi ngủ thôi.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            128
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            117
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "book_id": "pride-and-prejudice-sample",
+  "gutenberg_id": 1342,
+  "title": {
+    "en": "Pride and Prejudice (Sample)",
+    "vi": "Kiêu hãnh và Định kiến (Bản mẫu)"
+  },
+  "author": "Jane Austen",
+  "cefr_level": "B2",
+  "categories": [
+    "fiction/classic/romance"
+  ],
+  "translation": {
+    "lang": "vi",
+    "translator": "Readixy (dev sample)",
+    "license": "sample"
+  },
+  "word_count": 268,
+  "chapters": [
+    {
+      "index": 0,
+      "id": "ch-1",
+      "title": {
+        "en": "Chapter 1",
+        "vi": "Chương 1"
+      },
+      "word_count": 268,
+      "path": "chapters/0.json"
+    }
+  ]
+}

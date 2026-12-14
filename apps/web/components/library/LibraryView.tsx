@@ -1,0 +1,99 @@
+"use client";
+import Link from "next/link";
+import { useLiveQuery } from "dexie-react-hooks";
+import { CEFR_LEVELS, type BookSummary } from "@readixy/content-schema";
+import { db } from "@/lib/db";
+import { BookCover } from "./BookCover";
+
+interface Props {
+  books: BookSummary[];
+  q?: string;
+  level?: string;
+}
+
+export function LibraryView({ books, q, level }: Props) {
+  const progress = useLiveQuery(async () => new Map((await db.progress.toArray()).map((p) => [p.bookId, p])), []);
+  const continueReading = books
+    .map((b) => ({ book: b, p: progress?.get(b.bookId) }))
+    .filter((x) => x.p)
+    .sort((a, b) => b.p!.updatedAt - a.p!.updatedAt)[0];
+
+  return (
+    <div className="space-y-8">
+      {continueReading && (
+        <Link
+          href={`/read/${continueReading.book.bookId}`}
+          className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-md"
+        >
+          <div className="w-12 shrink-0 self-start">
+            <BookCover book={continueReading.book} compact />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs uppercase tracking-wider text-muted">Đọc tiếp</p>
+            <p className="truncate font-serif text-lg font-semibold">{continueReading.book.title.vi ?? continueReading.book.title.en}</p>
+            <ProgressBar percent={continueReading.p!.percent} />
+          </div>
+        </Link>
+      )}
+
+      <form className="flex flex-wrap items-center gap-2" role="search">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Tìm theo tên sách, tác giả…"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-accent/40"
+        />
+        <select
+          name="level"
+          defaultValue={level ?? ""}
+          className="h-10 rounded-lg border border-border bg-card px-3 text-sm"
+          aria-label="Trình độ"
+        >
+          <option value="">Mọi trình độ</option>
+          {CEFR_LEVELS.map((l) => (
+            <option key={l} value={l}>{l}</option>
+          ))}
+        </select>
+        <button className="h-10 rounded-lg bg-fg px-4 text-sm font-medium text-bg">Lọc</button>
+      </form>
+
+      {books.length === 0 ? (
+        <p className="py-16 text-center text-muted">Không tìm thấy sách phù hợp.</p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          {books.map((b) => {
+            const p = progress?.get(b.bookId);
+            return (
+              <li key={b.bookId}>
+                <Link href={`/read/${b.bookId}`} className="group block space-y-2">
+                  <div className="transition-transform group-hover:-translate-y-0.5">
+                    <BookCover book={b} />
+                  </div>
+                  <div>
+                    <p className="line-clamp-2 text-sm font-medium leading-snug">{b.title.vi ?? b.title.en}</p>
+                    <p className="truncate text-xs text-muted">
+                      {b.author}
+                      {b.cefrLevel && <span className="ml-1.5 rounded bg-border/70 px-1 py-px text-[10px] font-semibold text-fg">{b.cefrLevel}</span>}
+                    </p>
+                    {p && <ProgressBar percent={p.percent} />}
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ProgressBar({ percent }: { percent: number }) {
+  return (
+    <div className="mt-1.5 flex items-center gap-2" aria-label={`Đã đọc ${Math.round(percent)}%`}>
+      <div className="h-1 flex-1 overflow-hidden rounded-full bg-border">
+        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
+      </div>
+      <span className="text-[10px] tabular-nums text-muted">{Math.round(percent)}%</span>
+    </div>
+  );
+}

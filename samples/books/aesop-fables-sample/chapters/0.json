@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "book_id": "aesop-fables-sample",
+  "index": 0,
+  "paragraphs": [
+    {
+      "id": "c1p0001",
+      "type": "text",
+      "en": "A famished Fox saw some clusters of ripe black grapes hanging from a trellised vine. She resorted to all her tricks to get at them, but wearied herself in vain, for she could not reach them.",
+      "vi": "Một cô Cáo đói lả nhìn thấy mấy chùm nho đen chín mọng treo lủng lẳng trên giàn. Cáo dùng đủ mọi mưu mẹo để với tới, nhưng chỉ tự làm mình mệt lử, vì không tài nào chạm được.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            84
+          ],
+          [
+            85,
+            190
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            80
+          ],
+          [
+            81,
+            174
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0002",
+      "type": "text",
+      "en": "At last she turned away, hiding her disappointment and saying: “The Grapes are sour, and not ripe as I thought.”",
+      "vi": "Cuối cùng Cáo quay đi, giấu nỗi thất vọng và nói: “Nho còn chua, chẳng chín như mình tưởng.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            112
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            92
+          ]
+        ]
+      }
+    }
+  ]
+}

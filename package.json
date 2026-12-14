@@ -1,0 +1,19 @@
+{
+  "name": "readixy",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @readixy/web dev",
+    "build": "pnpm --filter @readixy/web build",
+    "test": "vitest run scripts && pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "validate:content": "tsx scripts/validate-content.ts samples",
+    "build:samples": "tsx scripts/build-samples.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}
