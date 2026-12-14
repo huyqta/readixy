@@ -1,7 +1,7 @@
 /**
  * Chuyển một database D1 sang account Cloudflare khác (export → create → import → so số dòng).
  *
- *   pnpm d1:move --from <account nguồn> --to <account đích> [--db vocabulary]
+ *   pnpm d1:move --from <account nguồn> --to <account đích> [--db vocabulary] [--tables a,b]
  *                [--check] [--keep-file] [--no-update-config]
  *
  * - Dùng wrangler cài trong repo (apps/web), gọi thẳng bằng node — không qua lối tắt npx/.bin
@@ -131,7 +131,10 @@ function ensureAccess(side: Side): DbInfo[] {
 interface ExecResult {
   results: Record<string, unknown>[];
 }
-const query = (side: Side, sql: string) => json<ExecResult[]>(side, ["d1", "execute", db, "--remote", "--yes", "--command", sql]).at(-1)?.results ?? [];
+/** Chạy 1 hoặc nhiều câu (ngăn bởi ";") trong một lần gọi; trả kết quả của từng câu. */
+const queryAll = (side: Side, sql: string) =>
+  json<ExecResult[]>(side, ["d1", "execute", db, "--remote", "--yes", "--command", sql]).map((r) => r.results ?? []);
+const query = (side: Side, sql: string) => queryAll(side, sql).at(-1) ?? [];
 
 interface TableInfo {
   name: string;
@@ -145,8 +148,9 @@ function tables(side: Side): TableInfo[] {
 }
 function counts(side: Side, names: string[]): Map<string, number> {
   if (!names.length) return new Map();
-  const sql = names.map((n) => `SELECT '${n.replace(/'/g, "''")}' AS t, COUNT(*) AS n FROM "${n.replace(/"/g, '""')}"`).join(" UNION ALL ");
-  return new Map(query(side, sql).map((r) => [String(r.t), Number(r.n)]));
+  // Mỗi bảng một câu riêng: D1 giới hạn số vế UNION trong một câu (lỗi "too many terms in compound SELECT").
+  const sql = names.map((n) => `SELECT '${n.replace(/'/g, "''")}' AS t, COUNT(*) AS n FROM "${n.replace(/"/g, '""')}"`).join("; ");
+  return new Map(queryAll(side, sql).flat().map((r) => [String(r.t), Number(r.n)]));
 }
 
 /* 1. Nguồn */
@@ -160,11 +164,21 @@ const srcTables = tables(SRC);
 // Bảng ảo (vd. FTS5) không export được sang D1 → bỏ chúng và bảng phụ của chúng, tạo lại sau.
 const virtual = srcTables.filter((t) => /^CREATE\s+VIRTUAL\s+TABLE/i.test(t.sql ?? ""));
 const isShadow = (n: string) => virtual.some((v) => n.startsWith(`${v.name}_`));
-const realTables = srcTables.filter((t) => !virtual.includes(t) && !isShadow(t.name)).map((t) => t.name);
+const allReal = srcTables.filter((t) => !virtual.includes(t) && !isShadow(t.name)).map((t) => t.name);
+// --tables a,b: chỉ chuyển các bảng này (vd. chỉ từ điển, bỏ dữ liệu người dùng của app khác)
+const only = flag("tables")?.split(",").map((t) => t.trim()).filter(Boolean);
+const unknown = only?.filter((t) => !allReal.includes(t) && !virtual.some((v) => v.name === t)) ?? [];
+if (unknown.length) {
+  console.error(`✗ Không có bảng: ${unknown.join(", ")}. Các bảng hiện có: ${[...allReal, ...virtual.map((v) => v.name)].join(", ")}`);
+  process.exit(2);
+}
+const realTables = only ? allReal.filter((t) => only.includes(t)) : allReal;
+const movedVirtual = only ? virtual.filter((v) => only.includes(v.name)) : virtual;
 const srcCounts = counts(SRC, realTables);
-console.log(`✓ Nguồn: ${realTables.length} bảng`);
+console.log(`✓ Nguồn: ${allReal.length} bảng${only ? ` — chỉ chuyển ${realTables.length}` : ""}`);
 for (const t of realTables) console.log(`    ${t}: ${srcCounts.get(t)} dòng`);
-if (virtual.length) console.log(`  ⚠ Bảng ảo (sẽ tạo lại, cần kiểm tra dữ liệu): ${virtual.map((v) => v.name).join(", ")}`);
+for (const t of allReal.filter((t) => !realTables.includes(t))) console.log(`    (bỏ qua) ${t}`);
+if (movedVirtual.length) console.log(`  ⚠ Bảng ảo (sẽ tạo lại, cần kiểm tra dữ liệu): ${movedVirtual.map((v) => v.name).join(", ")}`);
 
 /* 2. Đích */
 const dstDbs = ensureAccess(DST);
@@ -187,7 +201,7 @@ if (has("check")) {
 /* 3. Export */
 console.log(`\n→ Export từ nguồn (database nguồn tạm không nhận request trong lúc export)…`);
 const exportArgs = ["d1", "export", db, "--remote", "--output", sqlFile, "--skip-confirmation"];
-if (virtual.length) exportArgs.push("--table", ...realTables);
+if (virtual.length || only) exportArgs.push("--table", ...realTables);
 const ex = wrangler(SRC, exportArgs, { inherit: true });
 if (!ex.ok || !existsSync(sqlFile)) {
   console.error("✗ Export thất bại (xem lỗi ở trên).");
@@ -212,7 +226,7 @@ if (!im.ok) {
   console.error(`✗ Import thất bại. Database đích ${uuid} có thể đang dở dang: xoá nó trên dashboard rồi chạy lại.`);
   process.exit(1);
 }
-for (const v of virtual) {
+for (const v of movedVirtual) {
   query(DST, v.sql);
   // FTS5 dùng content từ bảng khác: dựng lại chỉ mục từ bảng đó
   if (/content\s*=/i.test(v.sql)) query(DST, `INSERT INTO "${v.name}"("${v.name}") VALUES ('rebuild')`);
@@ -227,7 +241,7 @@ if (diff.length) {
   console.error(`\n✗ Số dòng lệch ở ${diff.length} bảng — chưa dùng database đích. File export: ${sqlFile}`);
   process.exit(1);
 }
-const selfContained = virtual.filter((v) => !/content\s*=/i.test(v.sql));
+const selfContained = movedVirtual.filter((v) => !/content\s*=/i.test(v.sql));
 if (selfContained.length) {
   console.warn(`⚠ Đã tạo lại bảng ảo ${selfContained.map((v) => v.name).join(", ")} nhưng đang TRỐNG (bảng tự chứa dữ liệu, không export được) — cần nạp lại.`);
 }

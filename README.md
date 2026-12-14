@@ -60,6 +60,7 @@ pnpm d1:move --from <account id nguồn> --to <account id đích>           # ex
 Mỗi account đăng nhập một lần vào một auth profile riêng của wrangler (trình duyệt tự mở). Script không xoá
 hay sửa database nguồn, không ghi đè database đích đã có dữ liệu, và xong thì tự điền `database_id` mới vào
 `apps/web/wrangler.jsonc`. Mặc định chuyển `vocabulary`; database khác thì thêm `--db <tên>`.
+Chỉ chuyển một số bảng: `--tables vocabulary_oxford` (Readixy chỉ cần bảng từ điển).
 
 ## Kết nối dữ liệu thật (R2 + D1)
 
