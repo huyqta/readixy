@@ -68,7 +68,11 @@ export interface EpubContent {
 
 const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
 const decodeXml = (s: string) =>
-  s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").trim();
+  s
+    // thực thể dạng số (&#x27; &#8217;) — tên sách trong OPF bản dịch hay có
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
 
 /** Đọc metadata + toàn bộ file trong spine theo thứ tự, mỗi file thành danh sách đoạn. */
 export async function readEpub(buf: Uint8Array, lang: "en" | "vi"): Promise<EpubContent> {
