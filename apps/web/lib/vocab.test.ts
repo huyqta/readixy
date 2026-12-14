@@ -4,6 +4,10 @@ import { db } from "./db";
 import { lookupLocal } from "./dictionary";
 import { Rating } from "./fsrs";
 import { buildVocabIndex, dueCards, gradeCard, markFor, saveCard } from "./vocab";
+import lemmatizer from "wink-lemmatizer";
+import { setLemmatizer } from "./lemmatize";
+
+setLemmatizer(lemmatizer); // môi trường node của vitest không có window → nạp tay
 
 const hang: DictEntry = {
   headword: "hang",

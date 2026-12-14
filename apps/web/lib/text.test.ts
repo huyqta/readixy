@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { sentenceAt, tokenize } from "./text";
-import { lemmaCandidates, normalizeWord } from "./lemmatize";
+import lemmatizer from "wink-lemmatizer";
+import { lemmaCandidates, normalizeWord, setLemmatizer } from "./lemmatize";
+
+setLemmatizer(lemmatizer); // môi trường node của vitest không có window → nạp tay
 
 describe("tokenize", () => {
   it("ghép lại đúng văn bản gốc và nhận ra từ có nháy/gạch nối", () => {

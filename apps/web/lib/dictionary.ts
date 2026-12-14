@@ -1,7 +1,7 @@
 import { dictBundleSchema, type DictEntry } from "@readixy/content-schema";
 import { apiFetch } from "./api";
 import { db } from "./db";
-import { lemmaCandidates } from "./lemmatize";
+import { lemmaCandidates, lemmatizerReady } from "./lemmatize";
 
 const VERSION_KEY = "dictVersion";
 let loading: Promise<void> | null = null;
@@ -28,6 +28,7 @@ export function ensureDictionary(fetchImpl: (url: string) => Promise<Response> =
 
 /** Tra local: thử từng dạng gốc, khớp headword trước rồi tới biến thể (forms). */
 export async function lookupLocal(word: string): Promise<DictEntry | null> {
+  await lemmatizerReady;
   for (const cand of lemmaCandidates(word)) {
     const hit = (await db.dictionary.get(cand)) ?? (await db.dictionary.where("forms").equals(cand).first());
     if (hit) return hit;

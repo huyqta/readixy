@@ -11,6 +11,7 @@ import { primaryTitle, secondaryTitle } from "@/lib/display";
 import { useApplyTheme, useMediaQuery } from "@/lib/hooks";
 import { computePercent, saveProgress } from "@/lib/progress";
 import { useEffectiveSettings, useSettings } from "@/lib/settings";
+import { lemmatizerReady } from "@/lib/lemmatize";
 import { buildVocabIndex } from "@/lib/vocab";
 import { Popover } from "../common/Popover";
 import { ParagraphView, type EffectiveMode } from "./ParagraphView";
@@ -140,9 +141,16 @@ export function Reader({ manifest, requestedChapter }: Props) {
 
   // Memory Highlight: chỉ tính lại khi bộ thẻ thay đổi.
   const cards = useLiveQuery(() => db.cards.toArray(), []);
+  // lemmatizer nạp động: tô lại khi có (để "grapes" khớp thẻ "grape")
+  const [lemmaReady, setLemmaReady] = useState(false);
+  useEffect(() => {
+    void lemmatizerReady.then(() => setLemmaReady(true));
+  }, []);
   const vocab = useMemo(
     () => (settings.memoryHighlight && cards ? buildVocabIndex(cards) : null),
-    [cards, settings.memoryHighlight],
+    // lemmaReady: Map mới → ParagraphView render lại với dạng gốc
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cards, settings.memoryHighlight, lemmaReady],
   );
 
   // Chạm từ: một listener cho cả chương (event delegation) thay vì hàng nghìn listener.
