@@ -87,3 +87,22 @@ it("giữ đúng một dòng trống giữa hai khổ thơ", () => {
   const [poem] = xhtmlToParagraphs(`<p class="poem">A<br/>B<br/>\n<br/>\n<br/>C</p>`, { lang: "en", idPrefix: "s1" });
   expect(poem.en).toBe("A\nB\n\nC");
 });
+
+it("thơ dạng <div class=poetry> của Gutenberg → một khối poem (trước đây bị bỏ mất)", () => {
+  const html = `<p>Before.</p>
+<div class="center-container mt2">
+  <div class="poetry">
+    <div class="stanza">
+      <div class="i0">“To fifty chosen sylphs of special note,</div>
+      <div class="i1">We trust the important charge, the petticoat.</div>
+    </div>
+    <div class="stanza">
+      <div class="i0">Oft have we known that seven-fold fence to fail,</div>
+    </div>
+  </div>
+</div>
+<p>After.</p>`;
+  const out = xhtmlToParagraphs(html, { lang: "en", idPrefix: "s1" });
+  expect(out.map((p) => p.type)).toEqual(["text", "poem", "text"]);
+  expect(out[1].en).toBe("“To fifty chosen sylphs of special note,\nWe trust the important charge, the petticoat.\n\nOft have we known that seven-fold fence to fail,");
+});

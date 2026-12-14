@@ -50,6 +50,27 @@ wrangler d1 execute learnixy-reader --remote --file out/r2-convert/bilingual_key
 Chi tiết: [readixy_docs/docs/bilingual_export_spec_vn.md](readixy_docs/docs/bilingual_export_spec_vn.md) mục 0.
 Bảo vệ nội dung khỏi bị cào + việc cần làm trên Cloudflare: [readixy_docs/docs/content_protection_vn.md](readixy_docs/docs/content_protection_vn.md).
 
+## Ghép EPUB gốc + EPUB bản dịch → sách song ngữ (không dùng AI)
+
+Cho sách chỉ còn EPUB tiếng Việt (không có JSON pipeline). Cần EPUB gốc từ Gutenberg cùng ID
+(`https://www.gutenberg.org/cache/epub/<ID>/pg<ID>-images.epub`).
+
+```bash
+pnpm align:epubs --en <thư mục EPUB gốc> --vi <thư mục EPUB bản dịch> --out out/aligned [--only 1,13]
+```
+
+- Ghép theo tên file `pg<ID>...epub` ở hai thư mục.
+- Căn chỉnh cả cuốn bằng Gale–Church + neo (tên riêng/số được giữ nguyên trong bản dịch).
+  Chịu được chương bị gộp, đoạn bị tách/gộp, mục lục và lời giới thiệu thêm vào (`scripts/lib/block-align.ts`).
+- Chia lại theo chương của bản gốc. Xuất `out/aligned/bilingual/<ID>/` cùng định dạng `convert:r2`.
+- `report.md` chấm từng cuốn:
+  - `ok`: tự động bật;
+  - `review`: nên xem nhanh;
+  - `fail`: không xuất, giữ dạng chỉ tiếng Việt.
+
+  Ngưỡng chấm nằm ở `THRESHOLDS` trong `scripts/lib/epub-pair-book.ts`.
+- Xem thử local: `CONTENT_SOURCE=dir CONTENT_DIR=out/aligned/bilingual pnpm dev`.
+
 ## Chuyển một database D1 sang account khác
 
 ```bash

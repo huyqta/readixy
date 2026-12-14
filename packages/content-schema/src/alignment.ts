@@ -41,9 +41,21 @@ function words(text: string): Set<string> {
   // bỏ sở hữu cách tiếng Anh: "Alice’s" → "Alice"
   return new Set((text.match(WORD_RE) ?? []).map((w) => w.replace(/['’]s$/u, "")));
 }
+/**
+ * Kịch ghi "OEDIPUS." ở lời thoại nhưng "Oedipus" trong câu → tên VIẾT HOA TOÀN BỘ (≥ 4 chữ) so không
+ * phân biệt hoa/thường. Tên viết hoa chữ đầu vẫn so chính xác: hạ thường "Then", "May", "Say" (đầu dòng thơ)
+ * sẽ trùng từ tiếng Việt "then", "may", "say".
+ */
+const ALL_CAPS = /^\p{Lu}{4,}$/u;
+interface ViWords { exact: Set<string>; lower: Set<string> }
+const viWordsOf = (text: string): ViWords => {
+  const exact = words(text);
+  return { exact, lower: new Set([...exact].map((w) => w.toLocaleLowerCase())) };
+};
+const hasWord = (vi: ViWords, w: string) => (ALL_CAPS.test(w) ? vi.lower.has(w.toLocaleLowerCase()) : vi.exact.has(w));
 
-function anchorsOf(en: string, chapterViWords: Set<string>): string[] {
-  return [...words(en)].filter((w) => ANCHOR_RE.test(w) && chapterViWords.has(w));
+function anchorsOf(en: string, chapterViWords: ViWords): string[] {
+  return [...words(en)].filter((w) => ANCHOR_RE.test(w) && hasWord(chapterViWords, w));
 }
 
 export function checkAlignment(chapter: Chapter, opts = ALIGNMENT_DEFAULTS): AlignmentReport {
@@ -54,7 +66,7 @@ export function checkAlignment(chapter: Chapter, opts = ALIGNMENT_DEFAULTS): Ali
   let suspect = 0;
   // Chỉ đoạn nội dung: chú thích hay trích nguyên văn tiếng Anh ("The Queen of Hearts"),
   // tính cả chúng thì mọi từ tiếng Anh viết hoa đều thành "mỏ neo" giả.
-  const chapterViWords = words(
+  const chapterViWords = viWordsOf(
     chapter.paragraphs.filter((p) => CONTENT_TYPES.has(p.type)).map((p) => p.vi ?? "").join("\n"),
   );
 
@@ -69,8 +81,8 @@ export function checkAlignment(chapter: Chapter, opts = ALIGNMENT_DEFAULTS): Ali
     const ratio = vi.length / en.length;
     const badRatio = en.length >= opts.minLength && (ratio < opts.minRatio || ratio > opts.maxRatio);
     const anchors = anchorsOf(en, chapterViWords);
-    const viWords = words(vi);
-    const missing = anchors.filter((a) => !viWords.has(a));
+    const viWords = viWordsOf(vi);
+    const missing = anchors.filter((a) => !hasWord(viWords, a));
     const badAnchor = anchors.length > 0 && missing.length * 2 > anchors.length;
     const bad = badRatio || badAnchor;
     if (bad) suspect++;

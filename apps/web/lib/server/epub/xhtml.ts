@@ -6,6 +6,8 @@ import { splitSentences, type Paragraph } from "@readixy/content-schema";
  * - Khối: p, h1–h6, blockquote, li, pre, figcaption, dt, dd
  * - <section epub:type="footnotes"> → đoạn type "note"
  * - <p class="asterism"> hoặc <hr> → type "separator"
+ * - Thơ kiểu Gutenberg <div class="poetry"><div class="stanza"><div class="i0">dòng</div>… → một khối "poem",
+ *   mỗi dòng con xuống dòng, giữa các khổ một dòng trống (trước đây chữ ngoài thẻ khối bị bỏ mất)
  * - Số chú thích trong <sup> → chữ số nhỏ (¹ ²); <br> → xuống dòng
  * Định dạng inline (in nghiêng…) hiện bị bỏ — văn bản thuần là đủ cho đọc & tra từ.
  */
@@ -20,6 +22,7 @@ export interface ParseOptions {
 const BLOCKS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "li", "pre", "figcaption", "dt", "dd"]);
 const SUPERSCRIPT: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
 const SKIP = new Set(["script", "style", "head", "title"]);
+const POEM_CLASS = /\b(poetry|poem|verse|stanza)\b/;
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -34,7 +37,7 @@ function clean(text: string): string {
 
 export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[] {
   const out: Paragraph[] = [];
-  const stack: { name: string; footnotes: boolean }[] = [];
+  const stack: { name: string; footnotes: boolean; stanza: boolean }[] = [];
   let block: { type: Paragraph["type"]; text: string; depth: number } | null = null;
   let skipDepth = 0;
   let supDepth = 0;
@@ -61,18 +64,20 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
     {
       onopentag(name, attrs) {
         const footnotes = /\bfootnotes?\b|\bendnotes?\b/.test(attrs["epub:type"] ?? "") || /doc-endnotes|doc-footnotes/.test(attrs.role ?? "");
-        stack.push({ name, footnotes });
+        const cls = attrs.class ?? "";
+        stack.push({ name, footnotes, stanza: /\bstanza\b/.test(cls) });
         if (SKIP.has(name)) skipDepth++;
         if (name === "sup") supDepth++;
         if (name === "pre") preDepth++;
         if (name === "br" && block) block.text += "\n";
         if (name === "hr" && !block) push("separator", "");
-        if (block || !BLOCKS.has(name)) return;
+        const poemDiv = name === "div" && POEM_CLASS.test(cls);
+        if (block || !(BLOCKS.has(name) || poemDiv)) return;
         let type: Paragraph["type"] = "text";
         if (/^h[1-6]$/.test(name)) type = "heading";
         else if (name === "blockquote") type = "quote";
         else if (/\basterism\b/.test(attrs.class ?? "")) type = "separator";
-        else if (/\b(poem|verse|stanza)\b/.test(attrs.class ?? "")) type = "poem";
+        else if (POEM_CLASS.test(cls)) type = "poem";
         if (inFootnotes() && (type === "text" || type === "heading")) type = "note"; // cả tiêu đề "Chú thích"
         block = { type, text: "", depth: stack.length };
       },
@@ -87,6 +92,9 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
         if (block && stack.length === block.depth) {
           push(block.type, block.text);
           block = null;
+        } else if (block?.type === "poem" && stack.length > block.depth && (name === "div" || name === "p")) {
+          // hết một dòng thơ; hết một khổ → thêm dòng trống (clean() gộp \n thừa)
+          block.text += stack[stack.length - 1]?.stanza ? "\n\n" : "\n";
         }
         if (SKIP.has(name)) skipDepth--;
         if (name === "sup") supDepth--;

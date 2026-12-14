@@ -69,3 +69,31 @@ describe("checkAlignment", () => {
     expect(r.warnings.map((w) => [w.paragraphId, w.kind])).toEqual([["p1", "missing-vi"], ["p2", "missing-en"]]);
   });
 });
+
+describe("checkAlignment: tên viết hoa toàn bộ", () => {
+  it("OEDIPUS trong lời thoại khớp Oedipus trong bản dịch", () => {
+    const r = checkAlignment({
+      schema_version: 1,
+      book_id: "b",
+      index: 0,
+      paragraphs: [
+        { id: "p1", type: "text", en: "Enter the blind OEDIPUS led by his daughter, ANTIGONE.", vi: "Oedipus mù lòa bước vào, được con gái là Antigone dìu dắt." },
+        { id: "p2", type: "text", en: "OEDIPUS.\nWith what intent, my daughter? Tell me plainly.", vi: "OEDIPUS.\nVới ý đồ gì, con gái? Hãy nói thẳng cho cha nghe." },
+      ],
+    });
+    expect(r.warnings).toEqual([]);
+  });
+});
+
+it("từ đầu dòng thơ (Then, May) không trùng với từ tiếng Việt then, may", () => {
+  const r = checkAlignment({
+    schema_version: 1,
+    book_id: "b",
+    index: 0,
+    paragraphs: [
+      { id: "p1", type: "poem", en: "Then spake the Angel,\nMay all be well,", vi: "Rồi Thiên Thần phán,\nmong mọi sự an lành," },
+      { id: "p2", type: "poem", en: "And then they came,\nand may they stay.", vi: "rồi họ đến then cài\nmay sao họ ở lại." },
+    ],
+  });
+  expect(r.warnings).toEqual([]);
+});

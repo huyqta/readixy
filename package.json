@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "pnpm --filter @readixy/web dev",
     "build": "pnpm --filter @readixy/web build",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && vitest run --root . scripts",
     "typecheck": "pnpm -r typecheck",
     "validate:content": "tsx scripts/validate-content.ts",
     "build:samples": "tsx scripts/build-samples.ts",
     "convert:pipeline": "tsx scripts/convert-pipeline-output.ts",
     "convert:r2": "tsx scripts/convert-r2.ts",
-    "d1:move": "tsx scripts/move-d1.ts"
+    "d1:move": "tsx scripts/move-d1.ts",
+    "align:epubs": "tsx scripts/align-epubs.ts"
   },
   "devDependencies": {
     "aws4fetch": "^1.0.20",
