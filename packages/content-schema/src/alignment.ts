@@ -1,4 +1,5 @@
 import type { Chapter } from "./book";
+import { TRANSLATED_CAPS } from "./translated-caps";
 
 /**
  * Phát hiện cặp đoạn EN–VI có khả năng bị lệch — dùng trong pipeline trước khi đẩy lên R2.
@@ -54,8 +55,18 @@ const viWordsOf = (text: string): ViWords => {
 };
 const hasWord = (vi: ViWords, w: string) => (ALL_CAPS.test(w) ? vi.lower.has(w.toLocaleLowerCase()) : vi.exact.has(w));
 
-function anchorsOf(en: string, chapterViWords: ViWords): string[] {
-  return [...words(en)].filter((w) => ANCHOR_RE.test(w) && hasWord(chapterViWords, w));
+/**
+ * Từ viết hoa chỉ là tên riêng nếu bản gốc KHÔNG bao giờ viết nó ở dạng thường trong chương:
+ * "The"/"It"/"Many" đầu câu có "the"/"it"/"many" ở chỗ khác → không phải neo. Nếu không, chỉ cần bản
+ * Việt trích một tựa tiếng Anh ("The Jumping Frog") là mọi đoạn mở đầu bằng "The" bị báo lệch.
+ */
+function anchorsOf(en: string, chapterViWords: ViWords, enLower: Set<string>): string[] {
+  return [...words(en)].filter(
+    (w) =>
+      ANCHOR_RE.test(w) &&
+      (/^\d/.test(w) || (!enLower.has(w.toLocaleLowerCase()) && !TRANSLATED_CAPS.has(w))) &&
+      hasWord(chapterViWords, w),
+  );
 }
 
 export function checkAlignment(chapter: Chapter, opts = ALIGNMENT_DEFAULTS): AlignmentReport {
@@ -70,6 +81,10 @@ export function checkAlignment(chapter: Chapter, opts = ALIGNMENT_DEFAULTS): Ali
     chapter.paragraphs.filter((p) => CONTENT_TYPES.has(p.type)).map((p) => p.vi ?? "").join("\n"),
   );
 
+  const enLower = new Set(
+    [...words(chapter.paragraphs.filter((p) => CONTENT_TYPES.has(p.type)).map((p) => p.en ?? "").join("\n"))].filter((w) => /^\p{Ll}/u.test(w)),
+  );
+
   for (const p of chapter.paragraphs) {
     if (!CONTENT_TYPES.has(p.type)) continue;
     const en = p.en?.trim() ?? "";
@@ -80,7 +95,7 @@ export function checkAlignment(chapter: Chapter, opts = ALIGNMENT_DEFAULTS): Ali
     pairs++;
     const ratio = vi.length / en.length;
     const badRatio = en.length >= opts.minLength && (ratio < opts.minRatio || ratio > opts.maxRatio);
-    const anchors = anchorsOf(en, chapterViWords);
+    const anchors = anchorsOf(en, chapterViWords, enLower);
     const viWords = viWordsOf(vi);
     const missing = anchors.filter((a) => !hasWord(viWords, a));
     const badAnchor = anchors.length > 0 && missing.length * 2 > anchors.length;

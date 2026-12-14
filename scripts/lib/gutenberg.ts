@@ -42,3 +42,26 @@ function cutDivById(html: string, id: string): string {
 
 export const START_MARKER = /\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG/i;
 export const END_MARKER = /\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i;
+
+/**
+ * Dòng ghi công số hoá của Gutenberg ("Transcribed from the 1896 … edition by David Price, email …",
+ * "Produced by …", "E-text prepared by …") — người dịch bỏ đi, giữ lại thành đoạn EN mồ côi.
+ */
+export function isProductionCredit(text: string): boolean {
+  const t = text.trim();
+  // động từ phải đứng ngay trước "by/from": "Produced in the hills… by the barrel" là câu văn, không phải ghi công
+  return (
+    t.length < 400 &&
+    /^(this\s+e-?(text|book)\s+was\s+)?(e-?text\s+)?(transcribed|produced|prepared|scanned|proofread|digitized|created)(\s+(and|&)\s+\w+)?\s+(by|from)\b/i.test(t)
+  );
+}
+
+/**
+ * Chú thích của bản gốc nằm ngay trong thân sách (Gutenberg cũ chèn sau đoạn văn):
+ * "* The privileged Provinces…", "[1] Santerre is…", "9 (return) [ … ]", "[Footnote 11: …]".
+ * Bản dịch để chú thích riêng (type note) → đưa chúng ra khỏi phần căn đoạn.
+ */
+export function isSourceFootnote(text: string): boolean {
+  const t = text.trim();
+  return /^(\*{1,3}\s+\S|\[\d{1,3}\]\s|\d{1,3}\s+\(return\)|\[Footnote\b|Footnote \d+:)/i.test(t);
+}

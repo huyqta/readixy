@@ -97,3 +97,30 @@ it("từ đầu dòng thơ (Then, May) không trùng với từ tiếng Việt t
   });
   expect(r.warnings).toEqual([]);
 });
+
+it("“The” đầu đoạn không phải tên riêng dù bản Việt có trích tựa tiếng Anh “The Jumping Frog”", () => {
+  const r = checkAlignment({
+    schema_version: 1,
+    book_id: "b",
+    index: 0,
+    paragraphs: [
+      { id: "p1", type: "text", en: "He wrote the famous story about a frog.", vi: "Ông viết truyện nổi tiếng The Jumping Frog về một con ếch." },
+      { id: "p2", type: "text", en: "The sun sank behind the hills.", vi: "Mặt trời lặn sau rặng đồi." },
+      { id: "p3", type: "text", en: "The old woman spun at her wheel.", vi: "Bà lão ngồi quay xa kéo sợi." },
+    ],
+  });
+  expect(r.warnings).toEqual([]);
+});
+
+it("xưng hô bị dịch (Madame → Công nương) không phải mỏ neo", () => {
+  const r = checkAlignment({
+    schema_version: 1,
+    book_id: "b",
+    index: 0,
+    paragraphs: [
+      { id: "p1", type: "heading", en: "Chapter X. Madame and De Guiche", vi: "Chương X. Công Nương Madame và De Guiche" },
+      { id: "p2", type: "text", en: "“Yes, Madame,” he said, “and I think it very singular.”", vi: "“Thưa có, tâu Công nương,” chàng đáp, “và thần thấy chuyện ấy thật kỳ lạ.”" },
+    ],
+  });
+  expect(r.warnings).toEqual([]);
+});

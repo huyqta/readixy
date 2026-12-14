@@ -11,6 +11,7 @@
  *                  − thưởng neo (số, tên riêng, số La Mã tiêu đề xuất hiện ở cả hai phía)
  *                  + phạt khác loại khối (tiêu đề ↔ đoạn thường).
  */
+import { TRANSLATED_CAPS } from "../../packages/content-schema/src/translated-caps.ts";
 
 export interface AlignBlock {
   /** heading | text | quote | poem | separator … — cùng giá trị với Paragraph["type"] */
@@ -82,7 +83,7 @@ export function enAnchors(text: string, isHeading: boolean): Set<string> {
       out.add(String(romanToInt(w)));
       continue;
     }
-    if (w.length < 3 || !/^\p{Lu}\p{Ll}+$/u.test(w) || STOP_CAPS.has(w)) continue;
+    if (w.length < 3 || !/^\p{Lu}\p{Ll}+$/u.test(w) || STOP_CAPS.has(w) || TRANSLATED_CAPS.has(w)) continue;
     const prev = words[i - 1] ?? "";
     // đứng đầu câu → có thể chỉ là từ thường viết hoa
     if (i === 0 || /[.!?:"“‘—]$/.test(prev)) continue;
@@ -222,9 +223,14 @@ export function alignBlocks(en: AlignBlock[], vi: AlignBlock[], opts: AlignOptio
   // Neo chỉ có giá trị nếu bản dịch giữ nguyên nó ở đâu đó (tên riêng không Việt hóa, con số).
   const keptNums = new Set<string>(), keptWords = new Set<string>();
   for (const v of idxVi) { v.nums.forEach((x) => keptNums.add(x)); v.words.forEach((x) => keptWords.add(x)); }
+  // Từ mà bản gốc có lúc viết thường ("the fox" / nhân vật "the Fox") không phải tên riêng: người dịch Việt hoá nó.
+  const enLower = new Set<string>();
+  for (const b of en) for (const w of b.text.match(/(?<!\p{L})\p{Ll}\p{L}*/gu) ?? []) enLower.add(w);
   const anchorsEn = en.map((b) => {
     const all = enAnchors(b.text, b.type === "heading");
-    return new Set([...all].filter((a) => (/^\d+$/.test(a) ? keptNums.has(a) : keptWords.has(a))));
+    return new Set(
+      [...all].filter((a) => (/^\d+$/.test(a) ? keptNums.has(a) : keptWords.has(a) && !enLower.has(a.toLowerCase()))),
+    );
   });
 
   // DP trên dải chéo: cell (i, j) = đã dùng i khối EN và j khối VI.
@@ -303,8 +309,13 @@ export function alignBlocks(en: AlignBlock[], vi: AlignBlock[], opts: AlignOptio
   let covered = 0, anchored = 0, agreed = 0, outliers = 0, shifts = 0;
   beads.forEach((b, k) => {
     if (!b.en.length || !b.vi.length || b.anchorsTotal === 0 || b.anchorsHit > 0) return;
-    const near = [beads[k - 1], beads[k + 1]].flatMap((x) => x?.vi ?? []).map((v) => idxVi[v]);
-    if (near.length && b.en.some((e) => hits(anchorsEn[e], near) > 0)) shifts++;
+    // Neo của đoạn này nằm ở đoạn VI bên cạnh — nhưng chỉ là bằng chứng lệch nếu đoạn EN bên cạnh
+    // KHÔNG tự có neo đó. "Perry" được dịch thành "thưa giáo sư" ở đây còn đoạn kề nhắc "Perry" là bình thường.
+    const nb = [beads[k - 1], beads[k + 1]].filter((x): x is Bead => !!x);
+    const near = nb.flatMap((x) => x.vi).map((v) => idxVi[v]);
+    const nearEn = new Set(nb.flatMap((x) => x.en).flatMap((e) => [...anchorsEn[e]]));
+    const own = b.en.map((e) => new Set([...anchorsEn[e]].filter((a) => !nearEn.has(a))));
+    if (near.length && own.some((a) => hits(a, near) > 0)) shifts++;
   });
   for (const b of beads) {
     counts[beadGroup(b.kind)]++;

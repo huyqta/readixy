@@ -106,3 +106,22 @@ it("thơ dạng <div class=poetry> của Gutenberg → một khối poem (trư�
   expect(out.map((p) => p.type)).toEqual(["text", "poem", "text"]);
   expect(out[1].en).toBe("“To fifty chosen sylphs of special note,\nWe trust the important charge, the petticoat.\n\nOft have we known that seven-fold fence to fail,");
 });
+
+it("chữ nằm thẳng trong <div> (kịch thơ Gutenberg dạng pgmonospaced) → khối ẩn, không mất chữ", () => {
+  const html = `<body><p>(Enter Rosaura.)</p>
+<div class="pgmonospaced">     ROSAURA.
+<br/>     There, four-footed <i>Fury</i>, blast
+<br/>     Engender'd brute
+<br/>
+</div>
+<div><span>Lone</span> line <div>inner</div> tail</div>
+<table><tr><td>Cell</td></tr></table></body>`;
+  const out = xhtmlToParagraphs(html, { lang: "en", idPrefix: "s1" });
+  expect(out.map((p) => p.en)).toEqual([
+    "(Enter Rosaura.)",
+    "ROSAURA.\nThere, four-footed Fury, blast\nEngender'd brute",
+    "Lone line",
+    "inner",
+    "tail",
+  ]); // chữ trong <td> (mục lục dạng bảng) vẫn bỏ như trước
+});

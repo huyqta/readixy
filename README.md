@@ -69,6 +69,9 @@ pnpm align:epubs --en <thư mục EPUB gốc> --vi <thư mục EPUB bản dịch
   - `fail`: không xuất, giữ dạng chỉ tiếng Việt.
 
   Ngưỡng chấm nằm ở `THRESHOLDS` trong `scripts/lib/epub-pair-book.ts`.
+- Bản gốc không phải tiếng Anh (`dc:language` ≠ en, vd. sách dịch từ tiếng Pháp) → `fail` kèm lý do.
+- Thơ/kịch thơ mà bản gốc dồn cả khúc vào một khối (≥ 30 dòng) còn bản dịch chia khổ → tự chuyển sang
+  căn theo dòng rồi gom lại theo khổ của bản dịch.
 - Xem thử local: `CONTENT_SOURCE=dir CONTENT_DIR=out/aligned/bilingual pnpm dev`.
 
 ## Chuyển một database D1 sang account khác
