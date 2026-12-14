@@ -73,7 +73,7 @@ export function xhtmlToParagraphs(xhtml: string, opts: ParseOptions): Paragraph[
         else if (name === "blockquote") type = "quote";
         else if (/\basterism\b/.test(attrs.class ?? "")) type = "separator";
         else if (/\b(poem|verse|stanza)\b/.test(attrs.class ?? "")) type = "poem";
-        if (inFootnotes() && type === "text") type = "note";
+        if (inFootnotes() && (type === "text" || type === "heading")) type = "note"; // cả tiêu đề "Chú thích"
         block = { type, text: "", depth: stack.length };
       },
       ontext(text) {

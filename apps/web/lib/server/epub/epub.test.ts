@@ -49,12 +49,13 @@ describe("xhtmlToParagraphs (chương 1 Alice, bản dịch)", () => {
     expect(p.vi).toContain("Xứ Kẻ Đối Nghịch¹");
   });
 
-  it("asterism → separator; phần chú thích → heading + note", () => {
+  it("asterism → separator; cả phần chú thích (kể cả tiêu đề) → note", () => {
     expect(paras.filter((p) => p.type === "separator")).toHaveLength(1);
     const notes = paras.filter((p) => p.type === "note");
-    expect(notes).toHaveLength(3);
-    expect(notes[0].vi).toMatch(/^\[1\] Nguyên văn là “The Antipathies”/);
-    expect(paras.some((p) => p.type === "heading" && p.vi === "Chú thích")).toBe(true);
+    expect(notes).toHaveLength(4);
+    expect(notes[0].vi).toBe("Chú thích");
+    expect(notes[1].vi).toMatch(/^\[1\] Nguyên văn là “The Antipathies”/);
+    expect(paras.some((p) => p.type === "heading" && p.vi === "Chú thích")).toBe(false);
   });
 });
 
