@@ -20,8 +20,7 @@
   // Bí mật ký phiên đọc — KHÔNG ghi vào file này: `wrangler secret put READER_SESSION_SECRET`
   "d1_databases": [
     { "binding": "CATALOG_DB", "database_name": "learnixy-reader", "database_id": "fd9f5207-8869-47b8-89de-30b241fefd80" },
-    // Worker chỉ gắn được D1 CÙNG account: "vocabulary" phải được chuyển sang account này trước,
-    // rồi điền ID mới (bản cũ 79ff5cdb-… nằm ở account khác nên không dùng được).
-    { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "REPLACE_WITH_NEW_VOCABULARY_ID" }
+    // Bản sao bảng vocabulary_oxford (chuyển bằng `pnpm d1:move`); bản gốc vẫn ở account của Learnixy.
+    { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "6c20d4c9-4bd4-49c1-9006-929302f96898" }
   ]
 }
