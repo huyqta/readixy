@@ -67,3 +67,15 @@ test("cài đặt: đổi theme tối và chế độ đơn ngữ tiếng Việt
   await expect(page.getByText("Ai cũng thừa nhận một chân lý")).toBeVisible();
   await expect(page.getByText("It is a truth universally acknowledged")).toHaveCount(0);
 });
+
+test("sách chỉ có tiếng Việt: hiện bản dịch, ẩn công cụ song ngữ, có chú thích & dấu ngắt", async ({ page }) => {
+  await page.goto("/read/vi-only-sample");
+  await expect(page.getByText("Đây là một chương mẫu chỉ có bản tiếng Việt", { exact: false })).toBeVisible();
+  await expect(page.getByText("Sách này hiện chỉ có bản tiếng Việt", { exact: false })).toBeVisible();
+  await expect(page.getByLabel("Chế độ đọc")).toHaveCount(0);
+  await expect(page.locator("[data-w]")).toHaveCount(0);
+  await expect(page.getByText("* * *")).toBeVisible();
+  await expect(page.getByText("[1] Ví dụ về chú thích cuối chương.")).toBeVisible();
+  await page.getByRole("button", { name: "Cài đặt hiển thị" }).click();
+  await expect(page.getByRole("dialog").getByText("Chế độ đọc")).toHaveCount(0);
+});

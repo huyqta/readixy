@@ -44,12 +44,30 @@ function Block({ type, lang, children, className = "" }: { type: Paragraph["type
   const base = `${lang === "en" ? "reader-en" : "reader-vi"} ${className}`;
   if (type === "heading") return <h2 lang={lang} className={`${base} text-[1.25em] font-semibold`}>{children}</h2>;
   if (type === "quote") return <blockquote lang={lang} className={`${base} border-l-2 border-border pl-4 italic`}>{children}</blockquote>;
+  if (type === "note") return <p lang={lang} className={`${base} text-[0.85em] text-muted`}>{children}</p>;
   if (type === "poem") return <p lang={lang} className={`${base} whitespace-pre-line pl-6`}>{children}</p>;
   return <p lang={lang} className={base}>{children}</p>;
 }
 
 export const ParagraphView = memo(function ParagraphView({ paragraph: p, mode, singleLang, vocab, wide, parallelRatio }: Props) {
   const [peekOpen, setPeekOpen] = useState(false);
+
+  if (p.type === "separator") {
+    return (
+      <div data-pid={p.id} className="py-4 text-center tracking-[1em] text-muted" aria-hidden>
+        * * *
+      </div>
+    );
+  }
+  // Sách chỉ có bản dịch: không có gì để tra / song song → hiển thị tiếng Việt.
+  if (p.en === undefined) {
+    return (
+      <div data-pid={p.id} className="scroll-mt-20">
+        <Block type={p.type} lang="vi">{p.vi}</Block>
+      </div>
+    );
+  }
+
   const en = <EnglishText text={p.en} vocab={vocab} />;
   const hasVi = Boolean(p.vi);
 

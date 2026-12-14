@@ -39,7 +39,10 @@ export interface VocabCard {
   ipa?: string;
   pos?: string;
   cefr?: string;
-  meaningVi: string;
+  /** nghĩa tiếng Việt (nếu từ điển có) */
+  meaningVi?: string;
+  /** định nghĩa tiếng Anh (Oxford / MW learner) */
+  meaningEn?: string;
   contextSentence?: string;
   bookId?: string;
   chapterIndex?: number;

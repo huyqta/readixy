@@ -60,3 +60,19 @@ describe("dictEntrySchema", () => {
     expect(dictEntrySchema.safeParse({ headword: "fox", senses: [{ vi: "cáo" }] }).success).toBe(true);
   });
 });
+
+describe("sách chỉ có bản dịch", () => {
+  it("manifest chỉ có title.vi, languages=['vi'] → hasEnglish=false", () => {
+    const m = manifestSchema.parse({ ...manifest, title: { vi: "Alice" }, languages: ["vi"] });
+    expect(toBookSummary(m)).toMatchObject({ hasEnglish: false, hasTranslation: true });
+  });
+  it("title rỗng cả hai ngôn ngữ bị từ chối", () => {
+    expect(manifestSchema.safeParse({ ...manifest, title: {} }).success).toBe(false);
+  });
+  it("đoạn chỉ có vi hợp lệ; đoạn trống (không phải separator) bị từ chối", () => {
+    const base = { schema_version: 1, book_id: "pg-11", index: 0 };
+    expect(chapterSchema.safeParse({ ...base, paragraphs: [{ id: "p1", vi: "Xin chào." }] }).success).toBe(true);
+    expect(chapterSchema.safeParse({ ...base, paragraphs: [{ id: "p1" }] }).success).toBe(false);
+    expect(chapterSchema.safeParse({ ...base, paragraphs: [{ id: "p1", type: "separator" }] }).success).toBe(true);
+  });
+});

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createSampleSource, mapCatalogRow, mapDictRow } from "./content-source";
+import { createSampleSource } from "./content-source";
 
 describe("sample source", () => {
   const src = createSampleSource();
 
   it("lọc catalog theo level và từ khóa (cả tên tiếng Việt)", async () => {
-    expect((await src.listCatalog({})).length).toBe(2);
+    expect((await src.listCatalog({})).length).toBe(3);
     expect((await src.listCatalog({ level: "B2" })).map((b) => b.bookId)).toEqual(["pride-and-prejudice-sample"]);
     expect((await src.listCatalog({ q: "ngụ ngôn" })).map((b) => b.bookId)).toEqual(["aesop-fables-sample"]);
   });
@@ -18,13 +18,3 @@ describe("sample source", () => {
   });
 });
 
-describe("D1 row mappers", () => {
-  it("map hàng catalog", () => {
-    const b = mapCatalogRow({ book_id: "pg-1", title_en: "A", title_vi: "", categories: '["x"]', chapter_count: 3 });
-    expect(b).toMatchObject({ bookId: "pg-1", title: { en: "A", vi: undefined }, categories: ["x"], hasTranslation: false });
-  });
-  it("map hàng từ điển", () => {
-    const e = mapDictRow({ headword: "Fox", senses: '[{"vi":"cáo"}]', pos: '["noun"]', forms: null });
-    expect(e).toMatchObject({ headword: "fox", senses: [{ vi: "cáo" }], forms: [] });
-  });
-});

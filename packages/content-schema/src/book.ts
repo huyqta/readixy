@@ -11,7 +11,11 @@ export const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const cefrLevelSchema = z.enum(CEFR_LEVELS);
 export type CefrLevel = z.infer<typeof cefrLevelSchema>;
 
-const bilingualText = z.object({ en: z.string().min(1), vi: z.string().optional() });
+/** Văn bản 2 ngôn ngữ; sách chỉ có bản dịch thì chỉ có `vi` (ít nhất phải có một). */
+const bilingualText = z
+  .object({ en: z.string().min(1).optional(), vi: z.string().min(1).optional() })
+  .refine((t) => t.en || t.vi, "Cần ít nhất en hoặc vi");
+export type BilingualText = z.infer<typeof bilingualText>;
 
 /** [start, end) offset ký tự của từng câu trong đoạn — dùng cho TTS, A-B repeat, câu ngữ cảnh. */
 const sentenceSpans = z.array(z.tuple([z.number().int().min(0), z.number().int().min(0)]));
@@ -19,8 +23,9 @@ const sentenceSpans = z.array(z.tuple([z.number().int().min(0), z.number().int()
 export const paragraphSchema = z.object({
   /** ID ổn định qua các lần xuất bản lại; highlight & tiến độ đọc neo vào đây. */
   id: z.string().min(1),
-  type: z.enum(["text", "heading", "quote", "poem", "image"]).default("text"),
-  en: z.string(),
+  /** note = chú thích cuối chương; separator = dấu ngắt cảnh (* * *) */
+  type: z.enum(["text", "heading", "quote", "poem", "image", "note", "separator"]).default("text"),
+  en: z.string().optional(),
   vi: z.string().optional(),
   sentences: z.object({ en: sentenceSpans.optional(), vi: sentenceSpans.optional() }).optional(),
 });
@@ -36,6 +41,9 @@ export const chapterSchema = z
   .superRefine((ch, ctx) => {
     const seen = new Set<string>();
     ch.paragraphs.forEach((p, i) => {
+      if (p.en === undefined && p.vi === undefined && p.type !== "separator") {
+        ctx.addIssue({ code: "custom", path: ["paragraphs", i], message: "Đoạn không có en lẫn vi" });
+      }
       if (seen.has(p.id)) {
         ctx.addIssue({ code: "custom", path: ["paragraphs", i, "id"], message: `Trùng paragraph id "${p.id}"` });
       }
@@ -72,6 +80,9 @@ export const manifestSchema = z
     gutenberg_id: z.number().int().positive().optional(),
     title: bilingualText,
     author: z.string().optional(),
+    /** Ngôn ngữ có trong nội dung chương. ["vi"] = chỉ bản dịch, chưa đọc song ngữ được. */
+    languages: z.array(z.enum(["en", "vi"])).min(1).default(["en", "vi"]),
+    summary: z.string().optional(),
     cefr_level: cefrLevelSchema.optional(),
     categories: z.array(z.string()).default([]),
     word_count: z.number().int().min(0).optional(),
@@ -93,7 +104,7 @@ export type BookManifest = z.infer<typeof manifestSchema>;
 /** Bản tóm tắt dùng cho trang thư viện / catalog (không chứa danh sách chương). */
 export interface BookSummary {
   bookId: string;
-  title: { en: string; vi?: string };
+  title: BilingualText;
   author?: string;
   cefrLevel?: CefrLevel;
   categories: string[];
@@ -101,6 +112,8 @@ export interface BookSummary {
   wordCount?: number;
   coverUrl?: string;
   hasTranslation: boolean;
+  /** có văn bản tiếng Anh song song để đọc song ngữ / tra từ */
+  hasEnglish: boolean;
 }
 
 export function toBookSummary(m: BookManifest, coverUrl?: string): BookSummary {
@@ -113,6 +126,7 @@ export function toBookSummary(m: BookManifest, coverUrl?: string): BookSummary {
     chapterCount: m.chapters.length,
     wordCount: m.word_count,
     coverUrl,
-    hasTranslation: Boolean(m.translation),
+    hasTranslation: m.languages.includes("vi"),
+    hasEnglish: m.languages.includes("en"),
   };
 }

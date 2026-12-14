@@ -1,4 +1,5 @@
 import type { BookSummary } from "@readixy/content-schema";
+import { primaryTitle, secondaryTitle } from "@/lib/display";
 
 const PALETTES = [
   ["#2f6f5e", "#cfe6dc"],
@@ -25,7 +26,7 @@ export function BookCover({ book, compact = false }: { book: BookSummary; compac
     // Bìa thu nhỏ: chỉ chữ cái đầu, tránh tràn chữ.
     return (
       <div className="flex aspect-[2/3] w-full items-center justify-center rounded font-serif text-xl font-semibold shadow-sm" style={{ background: bg, color: fg }} aria-hidden>
-        {(book.title.vi ?? book.title.en).charAt(0)}
+        {primaryTitle(book.title).charAt(0)}
       </div>
     );
   }
@@ -36,8 +37,8 @@ export function BookCover({ book, compact = false }: { book: BookSummary; compac
       aria-hidden
     >
       <span className="text-[10px] uppercase tracking-[0.2em] opacity-70">{book.author}</span>
-      <span className="font-serif text-lg font-semibold leading-tight">{book.title.vi ?? book.title.en}</span>
-      <span className="text-[10px] italic opacity-70">{book.title.en}</span>
+      <span className="font-serif text-lg font-semibold leading-tight">{primaryTitle(book.title)}</span>
+      <span className="text-[10px] italic opacity-70">{secondaryTitle(book.title)}</span>
     </div>
   );
 }

@@ -20,9 +20,11 @@ export const MODES: { id: ReadingMode; label: string }[] = [
 interface Props {
   bookId: string;
   settings: ReaderSettings & { hasBookOverride: boolean };
+  /** false = sách chỉ có 1 ngôn ngữ → ẩn phần chế độ đọc & Memory Highlight */
+  bilingual?: boolean;
 }
 
-export function SettingsPanel({ bookId, settings: s }: Props) {
+export function SettingsPanel({ bookId, settings: s, bilingual = true }: Props) {
   const update = useSettings((st) => st.update);
   const setBookOverride = useSettings((st) => st.setBookOverride);
   const set = (patch: Partial<ReaderSettings>) => update(bookId, patch);
@@ -47,7 +49,7 @@ export function SettingsPanel({ bookId, settings: s }: Props) {
 
   return (
     <div className="space-y-5 text-sm">
-      <section className="space-y-2">
+      {bilingual && <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Chế độ đọc</h3>
         <div className="grid grid-cols-2 gap-1.5">
           {MODES.map((m) => (
@@ -74,7 +76,7 @@ export function SettingsPanel({ bookId, settings: s }: Props) {
           </div>
         )}
         {s.mode !== "single" && s.mode !== "peek" && slider("parallelRatio", "Tỉ lệ cột tiếng Anh (màn hình rộng)", 5, (v) => `${v}%`)}
-      </section>
+      </section>}
 
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Giao diện</h3>
@@ -109,14 +111,14 @@ export function SettingsPanel({ bookId, settings: s }: Props) {
       </section>
 
       <section className="space-y-2">
-        <label className="flex items-center justify-between gap-3">
+        {bilingual && <label className="flex items-center justify-between gap-3">
           <span>
             Memory Highlight
             <span className="block text-xs text-muted">Gạch chân từ đang học, tô xanh từ đã thuộc</span>
           </span>
           <input type="checkbox" checked={s.memoryHighlight} onChange={(e) => set({ memoryHighlight: e.target.checked })} className="size-4 accent-[var(--accent)]" />
-        </label>
-        <label className="flex items-center justify-between gap-3 border-t border-border pt-3">
+        </label>}
+        <label className={`flex items-center justify-between gap-3 ${bilingual ? "border-t border-border pt-3" : ""}`}>
           <span>
             Chỉ áp dụng cho sách này
             <span className="block text-xs text-muted">Thay đổi sẽ không ảnh hưởng sách khác</span>

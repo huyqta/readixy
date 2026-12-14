@@ -16,6 +16,10 @@
     "translator": "Readixy (dev sample)",
     "license": "sample"
   },
+  "languages": [
+    "en",
+    "vi"
+  ],
   "word_count": 268,
   "chapters": [
     {

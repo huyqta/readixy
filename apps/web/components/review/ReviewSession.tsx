@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type VocabCard } from "@/lib/db";
 import { formatInterval, previewDue, Rating, statusOf, type Grade } from "@/lib/fsrs";
-import { deleteCard, dueCards, gradeCard } from "@/lib/vocab";
+import { cardMeaning, deleteCard, dueCards, gradeCard } from "@/lib/vocab";
 
 const GRADES: { grade: Grade; label: string; key: string; cls: string }[] = [
   { grade: Rating.Again, label: "Quên", key: "1", cls: "border-red-400/50 hover:bg-red-500/10" },
@@ -99,7 +99,8 @@ export function ReviewSession() {
           {revealed ? (
             <div className="mt-6 space-y-6">
               <div className="text-center">
-                <p className="text-xl">{current.meaningVi}</p>
+                <p className="text-xl">{current.meaningVi ?? current.meaningEn}</p>
+                {current.meaningVi && current.meaningEn && <p lang="en" className="mt-1 text-sm text-muted">{current.meaningEn}</p>}
                 <p className="mt-1 text-xs text-muted">
                   {[current.pos, current.cefr].filter(Boolean).join(" · ")}
                 </p>
@@ -142,7 +143,7 @@ export function ReviewSession() {
                 <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                   <span className={`size-2 shrink-0 rounded-full ${st === "mastered" ? "bg-accent" : "bg-[var(--learning)]"}`} title={st === "mastered" ? "Đã thuộc" : "Đang học"} />
                   <span className="w-28 shrink-0 truncate font-medium">{c.lemma}</span>
-                  <span className="min-w-0 flex-1 truncate text-muted">{c.meaningVi}</span>
+                  <span className="min-w-0 flex-1 truncate text-muted">{cardMeaning(c)}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted">
                     {c.fsrs.due <= now ? "đến hạn" : formatInterval(now, c.fsrs.due)}
                   </span>

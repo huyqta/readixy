@@ -1,0 +1,182 @@
+import { chapterSchema, type BookSummary, type CefrLevel, type Chapter, type DictEntry } from "@readixy/content-schema";
+import type { ContentSource } from "./content-source";
+import { epubIndexSchema, indexToManifest, spineChapters, type EpubIndex } from "./epub/book-index";
+import { xhtmlToParagraphs } from "./epub/xhtml";
+import { readZipEntry } from "./epub/zip-range";
+import { groupRows, rowsToEntry, type OxfordRow } from "./oxford-dict";
+
+/**
+ * Nguồn dữ liệu thật:
+ *  - CATALOG_DB (D1 "learnixy-reader"): bảng books + book_metadata
+ *  - BOOKS (R2): file EPUB (bản dịch tiếng Việt) + file index.json (offset từng entry trong zip)
+ *  - DICT_DB (D1 "vocabulary"): bảng vocabulary_oxford
+ */
+
+type Row = Record<string, unknown>;
+interface D1Stmt {
+  bind(...v: unknown[]): D1Stmt;
+  all<T = Row>(): Promise<{ results: T[] }>;
+  first<T = Row>(): Promise<T | null>;
+}
+interface D1Like {
+  prepare(sql: string): D1Stmt;
+}
+interface R2Body {
+  arrayBuffer(): Promise<ArrayBuffer>;
+  json<T>(): Promise<T>;
+}
+interface R2Like {
+  get(key: string, options?: { range?: { offset: number; length: number } }): Promise<R2Body | null>;
+}
+export interface CloudflareBindings {
+  BOOKS: R2Like;
+  CATALOG_DB: D1Like;
+  DICT_DB: D1Like;
+}
+
+/**
+ * ⚠️ GIẢ ĐỊNH: key của file index trên R2. Mẫu bạn gửi tên "…pg11.index.json" nhưng chưa rõ key thật,
+ * nên thử lần lượt các mẫu dưới đây (mỗi lần trượt chỉ tốn 1 lệnh R2 get). Biết key thật thì giữ 1 dòng.
+ */
+export const INDEX_KEY_CANDIDATES = (bookId: string, epubKey: string) => [
+  `${epubKey}.index.json`,
+  `${epubKey.replace(/\.epub$/i, "")}.index.json`,
+  `${bookId}/index.json`,
+];
+
+const CATALOG_COLUMNS = `b.id, b.title, b.author, b.language, b.has_vi, b.gutenberg_en_id, b.chapter_count,
+  b.cover_key, b.epub_key, m.alternate_title, m.reading_level, m.summary, m.translator`;
+
+const CATALOG_SQL = `SELECT ${CATALOG_COLUMNS}
+  FROM books b LEFT JOIN book_metadata m ON m.book_id = b.id
+  WHERE (?1 IS NULL OR b.title LIKE ?1 OR b.author LIKE ?1 OR m.alternate_title LIKE ?1)
+    AND (?2 IS NULL OR m.reading_level = ?2)
+  ORDER BY b.created_at DESC
+  LIMIT ?3 OFFSET ?4`;
+
+const BOOK_SQL = `SELECT ${CATALOG_COLUMNS} FROM books b LEFT JOIN book_metadata m ON m.book_id = b.id WHERE b.id = ?1`;
+
+const DICT_COLUMNS = "word, pos, level, ipa, example, definition_json, mw_learner_definition_json";
+/** Bundle tải về máy: chỉ Oxford 3000/5000 (~5.000 từ); từ khác tra qua lookup. */
+const DICT_BUNDLE_SQL = `SELECT ${DICT_COLUMNS} FROM vocabulary_oxford WHERE is_ox5000 = 1 OR is_ox3000 = 1 ORDER BY word`;
+const DICT_LOOKUP_SQL = `SELECT ${DICT_COLUMNS} FROM vocabulary_oxford WHERE lower(word) = ?1`;
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+const CEFR = /^(A1|A2|B1|B2|C1|C2)$/;
+
+export function coverUrl(coverKey: unknown): string | undefined {
+  const k = str(coverKey);
+  return k ? `/api/covers/${k.split("/").map(encodeURIComponent).join("/")}` : undefined;
+}
+
+export function mapCatalogRow(r: Row): BookSummary {
+  const lang = str(r.language) ?? "vi";
+  const level = str(r.reading_level)?.toUpperCase();
+  return {
+    bookId: String(r.id),
+    title: lang === "en" ? { en: String(r.title) } : { vi: String(r.title), en: str(r.alternate_title) },
+    author: str(r.author),
+    cefrLevel: level && CEFR.test(level) ? (level as CefrLevel) : undefined,
+    categories: [],
+    chapterCount: Number(r.chapter_count ?? 0),
+    coverUrl: coverUrl(r.cover_key),
+    hasTranslation: Number(r.has_vi ?? 0) === 1,
+    // Kho hiện tại chỉ có EPUB bản dịch → chưa có văn bản tiếng Anh song song.
+    hasEnglish: lang === "en",
+  };
+}
+
+/** Cache trong isolate: index sách ít đổi, giữ tối đa 200 cuốn gần nhất. */
+class Lru<V> {
+  private map = new Map<string, V>();
+  constructor(private max: number) {}
+  get(k: string) {
+    const v = this.map.get(k);
+    if (v !== undefined) {
+      this.map.delete(k);
+      this.map.set(k, v);
+    }
+    return v;
+  }
+  set(k: string, v: V) {
+    this.map.delete(k);
+    this.map.set(k, v);
+    if (this.map.size > this.max) this.map.delete(this.map.keys().next().value!);
+  }
+}
+
+export function createCloudflareSource(env: CloudflareBindings): ContentSource {
+  const indexCache = new Lru<{ index: EpubIndex; row: Row }>(200);
+
+  async function loadBook(bookId: string) {
+    const hit = indexCache.get(bookId);
+    if (hit) return hit;
+    const row = await env.CATALOG_DB.prepare(BOOK_SQL).bind(bookId).first();
+    if (!row) return null;
+    for (const key of INDEX_KEY_CANDIDATES(bookId, String(row.epub_key))) {
+      const obj = await env.BOOKS.get(key);
+      if (!obj) continue;
+      const index = epubIndexSchema.parse(await obj.json());
+      const value = { index, row };
+      indexCache.set(bookId, value);
+      return value;
+    }
+    throw new Error(`Không tìm thấy file index cho sách ${bookId} (epub_key=${String(row.epub_key)})`);
+  }
+
+  return {
+    async listCatalog({ q, level, limit = 50, offset = 0 }) {
+      const { results } = await env.CATALOG_DB.prepare(CATALOG_SQL)
+        .bind(q ? `%${q}%` : null, level ?? null, limit, offset)
+        .all();
+      return results.map(mapCatalogRow);
+    },
+
+    async getManifest(bookId) {
+      const book = await loadBook(bookId);
+      if (!book) return null;
+      const { index, row } = book;
+      const gid = Number(row.gutenberg_en_id);
+      return indexToManifest(index, {
+        titleVi: str(row.title),
+        titleEn: str(row.alternate_title),
+        author: str(row.author),
+        summary: str(row.summary),
+        translator: str(row.translator),
+        gutenbergId: Number.isInteger(gid) && gid > 0 ? gid : undefined,
+      });
+    },
+
+    async getChapter(bookId, i): Promise<Chapter | null> {
+      const book = await loadBook(bookId);
+      if (!book) return null;
+      const { index } = book;
+      const ch = spineChapters(index)[i];
+      if (!ch) return null;
+      const bytes = await readZipEntry(async (offset, length) => {
+        const obj = await env.BOOKS.get(index.epubKey, { range: { offset, length } });
+        return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
+      }, index.entries[ch.href]);
+      const lang = index.metadata.language?.toLowerCase().startsWith("en") ? "en" : "vi";
+      const paragraphs = xhtmlToParagraphs(new TextDecoder().decode(bytes), {
+        lang,
+        idPrefix: `s${ch.spineIndex}`,
+        dropLeadingHeading: ch.title,
+      });
+      // Chương rỗng (vd. trang tiêu đề chỉ có ảnh) vẫn hiển thị được
+      if (!paragraphs.length) paragraphs.push({ id: `s${ch.spineIndex}p1`, type: "separator" });
+      return chapterSchema.parse({ schema_version: 1, book_id: bookId, index: i, paragraphs });
+    },
+
+    async getDictionaryBundle() {
+      const { results } = await env.DICT_DB.prepare(DICT_BUNDLE_SQL).all<OxfordRow>();
+      const entries = groupRows(results);
+      return { version: `oxford-${entries.length}-${entries.at(-1)?.headword ?? ""}`, entries };
+    },
+
+    async lookupWord(word): Promise<DictEntry | null> {
+      const { results } = await env.DICT_DB.prepare(DICT_LOOKUP_SQL).bind(word.toLowerCase().trim()).all<OxfordRow>();
+      return rowsToEntry(results);
+    },
+  };
+}

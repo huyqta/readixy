@@ -9,9 +9,11 @@
     // "sample": dữ liệu mẫu đóng gói sẵn; "cloudflare": đọc R2 + D1 thật.
     "CONTENT_SOURCE": "sample"
   },
-  // Điền tên bucket / database thật của bạn trước khi đổi CONTENT_SOURCE sang "cloudflare".
-  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "readixy-books" }],
+  // Điền bucket_name / database_id thật trước khi đổi CONTENT_SOURCE sang "cloudflare".
+  // Dev với dữ liệu thật mà không cần copy: thêm "remote": true vào từng binding (wrangler 4).
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "REPLACE_WITH_BOOKS_BUCKET" }],
   "d1_databases": [
-    { "binding": "CONTENT_DB", "database_name": "readixy-content", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "CATALOG_DB", "database_name": "learnixy-reader", "database_id": "REPLACE_WITH_ID" },
+    { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "REPLACE_WITH_ID" }
   ]
 }

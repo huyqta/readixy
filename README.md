@@ -33,7 +33,14 @@ Nếu Playwright báo thiếu trình duyệt mà máy đã có sẵn Chromium: `
 
 ## Kết nối dữ liệu thật (R2 + D1)
 
-1. Đối chiếu định dạng sách trên R2 và schema bảng D1 với `packages/content-schema` và `apps/web/lib/server/content-source.ts`
-   (hằng số `R2_BOOK_PREFIX`, `CATALOG_SQL`, `DICT_SQL`, hàm `mapCatalogRow`, `mapDictRow`). Chỉ cần sửa ở đó.
-2. Điền tên bucket / database thật vào `apps/web/wrangler.jsonc`, đổi `CONTENT_SOURCE` thành `"cloudflare"`.
+Nguồn `cloudflare` (`apps/web/lib/server/cloudflare-source.ts`) đọc:
+- **D1 `learnixy-reader`** (binding `CATALOG_DB`): bảng `books` + `book_metadata`
+- **R2** (binding `BOOKS`): file EPUB + file index (offset từng entry) → đọc từng chương bằng range request
+- **D1 `vocabulary`** (binding `DICT_DB`): bảng `vocabulary_oxford`
+
+Các bước:
+1. Điền tên bucket và `database_id` vào `apps/web/wrangler.jsonc`, đổi `CONTENT_SOURCE` thành `"cloudflare"`.
+2. Kiểm tra `INDEX_KEY_CANDIDATES` (key của file index trên R2) trong `cloudflare-source.ts`.
 3. `pnpm --filter @readixy/web cf:preview` để chạy thử trên workerd, `cf:deploy` để deploy.
+
+Các giả định còn mở: `readixy_docs/docs/final_solution_vn.md`, mục 11.

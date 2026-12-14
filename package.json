@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @readixy/web dev",
     "build": "pnpm --filter @readixy/web build",
-    "test": "vitest run scripts && pnpm -r test",
+    "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "validate:content": "tsx scripts/validate-content.ts samples",
     "build:samples": "tsx scripts/build-samples.ts"

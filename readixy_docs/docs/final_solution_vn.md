@@ -264,3 +264,41 @@ OPDS feed, export Anki CSV / Markdown, MoMo, đóng gói app di động.
 **Chưa làm / còn mở:** service worker để mở app hoàn toàn offline (hiện mới cache dữ liệu chương & từ điển), cử chỉ vuốt để xem bản dịch, đồng bộ Supabase (M3), AI (M4), thanh toán (M5). Bước build Cloudflare (`cf:build`) chưa xác minh được trong môi trường phát triển của tôi (bị hết bộ nhớ); `next build` và toàn bộ test đều đạt.
 
 **Cần từ bạn để nối dữ liệu thật:** 1 file `manifest.json` + 1 file chương mẫu trên R2, schema bảng sách và bảng từ điển trên D1 (hoặc file export của từ điển).
+
+---
+
+## 11. Đối chiếu với dữ liệu thật (14/12/2026)
+
+Nguồn: `sample_manifest_pg11.index.json`, `sample_chapter_pg11.xhtml`, schema D1 `learnixy-reader` và `vocabulary`.
+
+### 11.1. Dữ liệu thực tế khác giả định thế nào
+
+| Hạng mục | Giả định trong thiết kế | Thực tế | Đã xử lý |
+| :--- | :--- | :--- | :--- |
+| Định dạng sách | `manifest.json` + `chapters/*.json` song ngữ | **EPUB tiếng Việt** trên R2 + file index lưu offset từng entry trong zip | Đọc từng chương bằng **1 range request** theo `localHeaderOffset` rồi giải nén (không tải cả EPUB); parse XHTML → đoạn văn (chú thích → `note`, `asterism` → dấu ngắt, số chú thích → ¹ ²). |
+| Văn bản tiếng Anh | Có sẵn, căn 1–1 theo `paragraph_id` | **Không có** trong EPUB; chỉ có `gutenberg_en_id` | Sách chỉ có tiếng Việt hiển thị ở chế độ đơn ngữ, ẩn công cụ song ngữ/tra từ. **Cần quyết định — xem 11.2.** |
+| Catalog | `catalog_books` | D1 `books` + `book_metadata` (`alternate_title`, `summary`, `translator`, `reading_level`) | Map sang `BookSummary`; ảnh bìa qua `/api/covers/<cover_key>` từ R2. `reading_level` (kiểu Gutenberg) chỉ dùng nếu là CEFR. |
+| Từ điển | Có nghĩa tiếng Việt | `vocabulary_oxford`: định nghĩa **tiếng Anh** (Oxford + MW learner/school), IPA, CEFR, ví dụ, audio; **không có nghĩa Việt** | Popup và thẻ ôn tập hiển thị định nghĩa tiếng Anh khi chưa có nghĩa Việt; bundle offline = Oxford 3000 ∪ 5000. |
+
+### 11.2. Quyết định cần bạn chốt
+
+**(A) Nguồn tiếng Anh cho đọc song ngữ** — đây là tính năng lõi, hiện chưa chạy được với dữ liệu thật.
+
+| Phương án | Ưu | Nhược |
+| :--- | :--- | :--- |
+| **A1. Pipeline xuất thêm JSON song ngữ** theo `content-schema` (mỗi đoạn có `en` + `vi`), lưu cạnh EPUB | Căn đoạn chính xác nhất (pipeline biết đoạn nào dịch từ đoạn nào); app đã hỗ trợ sẵn | Phải chạy lại xuất dữ liệu cho ~800 sách đã dịch |
+| A2. App tự căn EPUB tiếng Việt với bản Gutenberg tiếng Anh theo thứ tự đoạn | Không đổi pipeline | Lệch ngay khi bản dịch gộp/tách đoạn; cần thuật toán căn + kiểm tra số đoạn từng chương; rủi ro chất lượng cao |
+
+**Khuyến nghị: A1** — nếu pipeline dịch theo từng đoạn thì việc xuất thêm cặp `en/vi` thường rẻ hơn nhiều so với căn lại sau.
+
+**(B) Nghĩa tiếng Việt cho từ điển** — người học VN cần nghĩa Việt.
+- B1 (khuyến nghị): sinh nghĩa Việt **một lần** cho ~5.000 từ bằng LLM (vài USD), lưu vào cột mới, có người duyệt các từ A1–B1.
+- B2: chỉ dùng định nghĩa tiếng Anh + AI giải thích theo ngữ cảnh (M4).
+
+**(C) Bản quyền:** bảng có `source_url`, URL audio và định nghĩa trích từ Oxford Learner's Dictionaries và Merriam-Webster. Dùng cho sản phẩm thu phí có rủi ro pháp lý; nên xin license hoặc thay phần định nghĩa/audio bằng nguồn mở (Wiktionary, CMUdict) hoặc nội dung tự sinh (B1).
+
+### 11.3. Còn giả định trong code (cần xác nhận)
+- **Key file index trên R2**: code thử lần lượt `<epub_key>.index.json`, `<epub_key bỏ .epub>.index.json`, `<book_id>/index.json` (`INDEX_KEY_CANDIDATES` trong `apps/web/lib/server/cloudflare-source.ts`).
+- **Cấu trúc `definition_json` / `mw_learner_definition_json`**: bộ trích đọc được nhiều dạng (mảng chuỗi, `definition`/`def`/`text`, `shortdef` của MW) nhưng cần 1 hàng dữ liệu thật để chắc chắn.
+- Tên bucket R2 và `database_id` của 2 database D1 trong `apps/web/wrangler.jsonc`.
+- Tìm kiếm catalog dùng `LIKE '%q%'` (quét toàn bảng — ổn với vài chục nghìn sách); nên chuyển sang FTS5 khi kho lớn hơn.

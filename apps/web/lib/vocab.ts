@@ -29,7 +29,8 @@ export async function saveCard(input: SaveCardInput, now = new Date()): Promise<
     ipa: entry.ipa.us ?? entry.ipa.uk,
     pos: entry.senses[0]?.pos ?? entry.pos[0],
     cefr: entry.cefr,
-    meaningVi: entry.senses.map((s) => s.vi).join("; "),
+    meaningVi: joinSenses(entry, "vi"),
+    meaningEn: joinSenses(entry, "en"),
     contextSentence: input.contextSentence,
     bookId: input.bookId,
     chapterIndex: input.chapterIndex,
@@ -41,6 +42,14 @@ export async function saveCard(input: SaveCardInput, now = new Date()): Promise<
   await db.cards.add(card);
   return card;
 }
+
+function joinSenses(entry: DictEntry, lang: "vi" | "en"): string | undefined {
+  const parts = entry.senses.map((s) => s[lang]).filter((x): x is string => !!x);
+  return parts.length ? parts.join("; ") : undefined;
+}
+
+/** Nghĩa hiển thị của thẻ: tiếng Việt nếu có, không thì định nghĩa tiếng Anh. */
+export const cardMeaning = (c: Pick<VocabCard, "meaningVi" | "meaningEn">) => c.meaningVi ?? c.meaningEn ?? "";
 
 export async function deleteCard(id: string): Promise<void> {
   await db.transaction("rw", db.cards, db.reviewLogs, async () => {
@@ -75,7 +84,7 @@ export interface VocabMark {
 export function buildVocabIndex(cards: VocabCard[]): Map<string, VocabMark> {
   const index = new Map<string, VocabMark>();
   for (const c of cards) {
-    const mark = { status: statusOf(c.fsrs), gloss: c.meaningVi, cardId: c.id };
+    const mark = { status: statusOf(c.fsrs), gloss: cardMeaning(c), cardId: c.id };
     for (const f of [c.lemma, c.word.toLowerCase(), ...c.forms]) index.set(f, mark);
   }
   return index;

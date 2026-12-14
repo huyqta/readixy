@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CEFR_LEVELS, type BookSummary } from "@readixy/content-schema";
 import { db } from "@/lib/db";
+import { primaryTitle } from "@/lib/display";
 import { BookCover } from "./BookCover";
 
 interface Props {
@@ -30,7 +31,7 @@ export function LibraryView({ books, q, level }: Props) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs uppercase tracking-wider text-muted">Đọc tiếp</p>
-            <p className="truncate font-serif text-lg font-semibold">{continueReading.book.title.vi ?? continueReading.book.title.en}</p>
+            <p className="truncate font-serif text-lg font-semibold">{primaryTitle(continueReading.book.title)}</p>
             <ProgressBar percent={continueReading.p!.percent} />
           </div>
         </Link>
@@ -70,10 +71,11 @@ export function LibraryView({ books, q, level }: Props) {
                     <BookCover book={b} />
                   </div>
                   <div>
-                    <p className="line-clamp-2 text-sm font-medium leading-snug">{b.title.vi ?? b.title.en}</p>
+                    <p className="line-clamp-2 text-sm font-medium leading-snug">{primaryTitle(b.title)}</p>
                     <p className="truncate text-xs text-muted">
                       {b.author}
                       {b.cefrLevel && <span className="ml-1.5 rounded bg-border/70 px-1 py-px text-[10px] font-semibold text-fg">{b.cefrLevel}</span>}
+                      {b.hasEnglish && b.hasTranslation && <span className="ml-1 rounded bg-accent/15 px-1 py-px text-[10px] font-semibold text-accent">EN·VI</span>}
                     </p>
                     {p && <ProgressBar percent={p.percent} />}
                   </div>

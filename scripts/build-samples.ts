@@ -7,7 +7,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { BookManifest, Chapter, DictBundle, DictEntry } from "../packages/content-schema/src/index.ts";
-import { splitSentences } from "./lib/sentences.ts";
+import { splitSentences } from "../packages/content-schema/src/sentences.ts";
 
 type Pair = [en: string, vi: string];
 interface SampleBook {
@@ -139,6 +139,30 @@ const books: SampleBook[] = [
   },
 ];
 
+/** Sách chỉ có bản dịch tiếng Việt — mô phỏng dữ liệu EPUB hiện tại trên R2 (chưa có tiếng Anh song song). */
+const viOnlyChapter: Chapter = {
+  schema_version: 1,
+  book_id: "vi-only-sample",
+  index: 0,
+  paragraphs: [
+    { id: "s1p1", type: "text", vi: "Đây là một chương mẫu chỉ có bản tiếng Việt, giống các sách EPUB hiện có trên kho.¹" },
+    { id: "s1p2", type: "separator" },
+    { id: "s1p3", type: "text", vi: "Khi có văn bản tiếng Anh song song, sách sẽ tự bật chế độ đọc song ngữ và tra từ." },
+    { id: "s1p4", type: "heading", vi: "Chú thích" },
+    { id: "s1p5", type: "note", vi: "[1] Ví dụ về chú thích cuối chương." },
+  ].map((p) => (p.vi ? { ...p, sentences: { vi: splitSentences(p.vi) } } : p)) as Chapter["paragraphs"],
+};
+const viOnlyManifest: BookManifest = {
+  schema_version: 1,
+  book_id: "vi-only-sample",
+  title: { vi: "Sách chỉ có tiếng Việt (Bản mẫu)" },
+  author: "Readixy",
+  languages: ["vi"],
+  categories: [],
+  translation: { lang: "vi", translator: "Readixy (dev sample)", license: "sample" },
+  chapters: [{ index: 0, id: "s1", title: { vi: "Chương mẫu" }, path: "chapters/0.json" }],
+};
+
 /* Từ điển mẫu: [headword, cefr, pos, ipa(us), nghĩa Việt, forms?] — mô phỏng định dạng Oxford 5000 + MW. */
 type Row = [string, DictEntry["cefr"] | null, string, string, string, string[]?];
 const dictRows: Row[] = [
@@ -257,9 +281,14 @@ async function main() {
       await writeFile(join(dir, "chapters", `${index}.json`), JSON.stringify(chapter, null, 2) + "\n");
       refs.push({ index, id: `ch-${index + 1}`, title: ch.title, word_count: words, path: `chapters/${index}.json` });
     }
-    const manifest: BookManifest = { schema_version: 1, ...book.meta, word_count: total, chapters: refs };
+    const manifest: BookManifest = { schema_version: 1, ...book.meta, languages: ["en", "vi"], word_count: total, chapters: refs };
     await writeFile(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   }
+
+  const viDir = join(out, "books", viOnlyManifest.book_id);
+  await mkdir(join(viDir, "chapters"), { recursive: true });
+  await writeFile(join(viDir, "manifest.json"), JSON.stringify(viOnlyManifest, null, 2) + "\n");
+  await writeFile(join(viDir, "chapters", "0.json"), JSON.stringify(viOnlyChapter, null, 2) + "\n");
 
   const entries: DictEntry[] = dictRows.map(([headword, cefr, pos, ipa, vi, forms]) => ({
     headword,

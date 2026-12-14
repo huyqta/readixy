@@ -7,6 +7,7 @@ import { cacheManifest, loadChapter, preloadChapter } from "@/lib/content-client
 import { db } from "@/lib/db";
 import { ensureDictionary } from "@/lib/dictionary";
 import { FONT_STACKS } from "@/lib/fonts";
+import { primaryTitle, secondaryTitle } from "@/lib/display";
 import { useApplyTheme, useMediaQuery } from "@/lib/hooks";
 import { computePercent, saveProgress } from "@/lib/progress";
 import { useEffectiveSettings, useSettings } from "@/lib/settings";
@@ -28,7 +29,10 @@ export function Reader({ manifest, requestedChapter }: Props) {
   const updateSettings = useSettings((s) => s.update);
   useApplyTheme(settings.theme);
   const wide = useMediaQuery("(min-width: 1024px)");
-  const mode: EffectiveMode = settings.mode === "auto" ? (wide ? "parallel" : "peek") : settings.mode;
+  // Sách chưa có văn bản tiếng Anh song song: chỉ đọc được bản tiếng Việt.
+  const bilingual = manifest.languages.includes("en") && manifest.languages.includes("vi");
+  const mode: EffectiveMode = !bilingual ? "single" : settings.mode === "auto" ? (wide ? "parallel" : "peek") : settings.mode;
+  const singleLang = bilingual ? settings.singleLang : manifest.languages[0];
 
   const [chapterIndex, setChapterIndex] = useState<number | null>(requestedChapter ?? null);
   const [chapter, setChapter] = useState<Chapter | null>(null);
@@ -132,7 +136,7 @@ export function Reader({ manifest, requestedChapter }: Props) {
       clearTimeout(timer);
       flush();
     };
-  }, [bookId, chapter, manifest.chapters.length, mode, settings.singleLang]);
+  }, [bookId, chapter, manifest.chapters.length, mode, singleLang]);
 
   // Memory Highlight: chỉ tính lại khi bộ thẻ thay đổi.
   const cards = useLiveQuery(() => db.cards.toArray(), []);
@@ -179,11 +183,11 @@ export function Reader({ manifest, requestedChapter }: Props) {
             ←
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{manifest.title.vi ?? manifest.title.en}</p>
-            <p className="truncate text-xs text-muted">{ref ? (ref.title.vi ?? ref.title.en) : "…"}</p>
+            <p className="truncate text-sm font-semibold">{primaryTitle(manifest.title)}</p>
+            <p className="truncate text-xs text-muted">{ref ? primaryTitle(ref.title) : "…"}</p>
           </div>
           <div className="relative flex items-center gap-1">
-            <select
+            {bilingual && <select
               value={settings.mode}
               onChange={(e) => updateSettings(bookId, { mode: e.target.value as typeof settings.mode })}
               className="hidden h-9 rounded-lg border border-border bg-card px-2 text-sm sm:block"
@@ -192,7 +196,7 @@ export function Reader({ manifest, requestedChapter }: Props) {
               {MODES.map((m) => (
                 <option key={m.id} value={m.id}>{m.label}</option>
               ))}
-            </select>
+            </select>}
             <button
               data-popover-trigger
               onClick={() => setPanel(panel === "toc" ? null : "toc")}
@@ -220,15 +224,15 @@ export function Reader({ manifest, requestedChapter }: Props) {
                       onClick={() => goTo(c.index)}
                       className={`w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-border/40 ${c.index === chapterIndex ? "font-semibold text-accent" : ""}`}
                     >
-                      {c.title.vi ?? c.title.en}
-                      {c.title.vi && <span className="block text-xs text-muted">{c.title.en}</span>}
+                      {primaryTitle(c.title)}
+                      {secondaryTitle(c.title) && <span className="block text-xs text-muted">{secondaryTitle(c.title)}</span>}
                     </button>
                   </li>
                 ))}
               </ol>
             </Popover>
             <Popover open={panel === "settings"} onClose={() => setPanel(null)}>
-              <SettingsPanel bookId={bookId} settings={settings} />
+              <SettingsPanel bookId={bookId} settings={settings} bilingual={bilingual} />
             </Popover>
           </div>
         </div>
@@ -265,8 +269,13 @@ export function Reader({ manifest, requestedChapter }: Props) {
                 <p className="font-sans text-xs uppercase tracking-[0.25em] text-muted">
                   {chapterIndex + 1} / {manifest.chapters.length}
                 </p>
-                <h1 className="mt-2 text-[1.6em] font-semibold leading-tight">{mode === "single" && settings.singleLang === "vi" ? (ref.title.vi ?? ref.title.en) : ref.title.en}</h1>
-                {ref.title.vi && !(mode === "single") && <p className="mt-1 text-[0.9em] text-muted">{ref.title.vi}</p>}
+                <h1 className="mt-2 text-[1.6em] font-semibold leading-tight">{mode === "single" ? (ref.title[singleLang] ?? primaryTitle(ref.title)) : (ref.title.en ?? primaryTitle(ref.title))}</h1>
+                {mode !== "single" && ref.title.en && ref.title.vi && <p className="mt-1 text-[0.9em] text-muted">{ref.title.vi}</p>}
+                {!bilingual && chapterIndex === 0 && (
+                  <p className="mx-auto mt-4 max-w-md rounded-lg bg-[var(--peek)] px-3 py-2 font-sans text-xs text-muted">
+                    Sách này hiện chỉ có bản tiếng Việt. Đọc song ngữ và chạm để tra từ sẽ bật khi có bản tiếng Anh song song.
+                  </p>
+                )}
               </header>
               <div className="space-y-[1.1em]">
                 {chapter.paragraphs.map((p) => (
@@ -274,7 +283,7 @@ export function Reader({ manifest, requestedChapter }: Props) {
                     key={p.id}
                     paragraph={p}
                     mode={mode}
-                    singleLang={settings.singleLang}
+                    singleLang={singleLang}
                     vocab={vocab}
                     wide={wide}
                     parallelRatio={settings.parallelRatio}

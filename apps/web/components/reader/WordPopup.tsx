@@ -38,7 +38,7 @@ export function WordPopup({ selection, bookId, chapterIndex, onClose }: Props) {
   const wide = useMediaQuery("(min-width: 640px)");
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const sentence = sentenceAt(paragraph.en, paragraph.sentences?.en, offset);
+  const sentence = sentenceAt(paragraph.en ?? "", paragraph.sentences?.en, offset);
 
   useEffect(() => {
     let alive = true;
@@ -129,8 +129,15 @@ export function WordPopup({ selection, bookId, chapterIndex, onClose }: Props) {
               {entry.senses.map((s, i) => (
                 <li key={i}>
                   {s.pos && <span className="mr-1.5 text-xs italic text-muted">{s.pos}</span>}
-                  {s.vi}
-                  {s.en && <span className="block text-xs text-muted">{s.en}</span>}
+                  {s.vi ? (
+                    <>
+                      {s.vi}
+                      {s.en && <span lang="en" className="block text-xs text-muted">{s.en}</span>}
+                    </>
+                  ) : (
+                    <span lang="en">{s.en}</span>
+                  )}
+                  {s.example && <span lang="en" className="block font-serif text-xs italic text-muted">“{s.example}”</span>}
                 </li>
               ))}
             </ol>

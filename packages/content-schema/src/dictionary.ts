@@ -5,12 +5,15 @@ import { cefrLevelSchema } from "./book";
  * Một mục từ điển Anh–Việt. Nguồn dự kiến: Oxford 5000 (có cấp độ CEFR) + Merriam-Webster.
  * `headword` luôn viết thường; `forms` liệt kê các biến thể (went, gone…) để tra trực tiếp.
  */
-export const senseSchema = z.object({
-  pos: z.string().optional(),
-  vi: z.string().min(1),
-  en: z.string().optional(),
-  example: z.string().optional(),
-});
+/** Một nghĩa: tiếng Việt và/hoặc định nghĩa tiếng Anh (Oxford / MW learner). */
+export const senseSchema = z
+  .object({
+    pos: z.string().optional(),
+    vi: z.string().min(1).optional(),
+    en: z.string().min(1).optional(),
+    example: z.string().optional(),
+  })
+  .refine((s) => s.vi || s.en, "Nghĩa cần vi hoặc en");
 
 export const dictEntrySchema = z.object({
   headword: z.string().min(1).regex(/^[^A-Z]*$/, "headword phải viết thường"),
