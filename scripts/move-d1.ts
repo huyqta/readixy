@@ -8,7 +8,8 @@
  *   (lối tắt này hỏng trên shell MSYS2/Git Bash của Windows).
  * - Mỗi account đăng nhập vào một "auth profile" riêng của wrangler (readixy-src / readixy-dst):
  *   lần đầu trình duyệt mở để đăng nhập, các lần sau dùng lại, không phải logout/login qua lại.
- * - Không ghi đè database đã có dữ liệu ở account đích. Database nguồn KHÔNG bị xoá hay sửa.
+ * - Không ghi đè database đã có dữ liệu ở account đích. Database nguồn chỉ bị ĐỌC (không export, không khoá).
+ * - Dòng có giá trị quá lớn được tách thành nhiều câu để không vượt giới hạn câu lệnh của D1.
  * - --check: chỉ kiểm tra đăng nhập + đếm dòng, không export/import.
  * - Xong thì tự điền database_id mới vào apps/web/wrangler.jsonc (tắt bằng --no-update-config).
  */
@@ -18,6 +19,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ident, ifNotExists, pageQuery, rowStatements } from "./lib/sql-dump.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -198,16 +200,58 @@ if (has("check")) {
   process.exit(0);
 }
 
-/* 3. Export */
-console.log(`\n→ Export từ nguồn (database nguồn tạm không nhận request trong lúc export)…`);
-const exportArgs = ["d1", "export", db, "--remote", "--output", sqlFile, "--skip-confirmation"];
-if (virtual.length || only) exportArgs.push("--table", ...realTables);
-const ex = wrangler(SRC, exportArgs, { inherit: true });
-if (!ex.ok || !existsSync(sqlFile)) {
-  console.error("✗ Export thất bại (xem lỗi ở trên).");
-  process.exit(1);
+/* 3. Đọc dữ liệu nguồn → file SQL tự sinh */
+// Không dùng `wrangler d1 export`: file của nó có câu INSERT dài hơn giới hạn D1 (SQLITE_TOOBIG) khi một dòng
+// chứa JSON lớn, và nó khoá database nguồn trong lúc export. Ở đây chỉ ĐỌC nguồn theo từng trang.
+console.log(`\n→ Đọc dữ liệu nguồn (chỉ đọc, database nguồn vẫn phục vụ bình thường)…`);
+// Thứ tự: TẤT CẢ bảng → dữ liệu → index/trigger. Tạo hết bảng trước để khoá ngoại (D1 bật mặc định)
+// luôn tìm thấy bảng cha, dù bảng con đứng trước trong danh sách.
+const out: string[] = ["PRAGMA defer_foreign_keys = true;"];
+const extrasOut: string[] = [];
+let splitRows = 0;
+for (const t of realTables) {
+  const info = srcTables.find((x) => x.name === t)!;
+  if (/WITHOUT\s+ROWID/i.test(info.sql)) {
+    console.error(`✗ Bảng ${t} là WITHOUT ROWID — script chưa hỗ trợ. Bỏ nó khỏi --tables.`);
+    process.exit(1);
+  }
+  out.push(`${ifNotExists(info.sql)};`);
 }
-console.log(`✓ Đã export: ${(statSync(sqlFile).size / 1024 / 1024).toFixed(1)} MB`);
+for (const t of realTables) {
+  const columns = (query(SRC, `PRAGMA table_info(${ident(t)})`) as { name: string }[]).map((c) => String(c.name));
+  let after = Number.MIN_SAFE_INTEGER;
+  let pageSize = 200;
+  let n = 0;
+  for (;;) {
+    let rows: Record<string, unknown>[];
+    try {
+      rows = query(SRC, pageQuery(t, columns, after, pageSize));
+    } catch (err) {
+      // trang quá lớn (nhiều dòng JSON to) → giảm kích thước trang
+      if (pageSize > 5) {
+        pageSize = Math.max(5, Math.floor(pageSize / 4));
+        continue;
+      }
+      throw err;
+    }
+    if (!rows.length) break;
+    for (const r of rows) {
+      const stmts = rowStatements(t, columns, Number(r.__rid), columns.map((c) => String(r[c])));
+      if (stmts.length > 1) splitRows++;
+      out.push(...stmts);
+    }
+    n += rows.length;
+    after = Number(rows.at(-1)!.__rid);
+    process.stdout.write(`\r    ${t}: ${n}/${srcCounts.get(t)} dòng`);
+  }
+  process.stdout.write("\n");
+  // index & trigger của bảng: tạo SAU khi nạp dữ liệu (nhanh hơn)
+  const extras = query(SRC, `SELECT sql FROM sqlite_master WHERE tbl_name = '${t.replace(/'/g, "''")}' AND type IN ('index', 'trigger') AND sql IS NOT NULL`);
+  for (const e of extras) extrasOut.push(`${ifNotExists(String(e.sql))};`);
+}
+out.push(...extrasOut);
+writeFileSync(sqlFile, out.join("\n") + "\n");
+console.log(`✓ File SQL: ${(statSync(sqlFile).size / 1024 / 1024).toFixed(1)} MB${splitRows ? ` (${splitRows} dòng lớn được tách nhỏ)` : ""}`);
 
 /* 4. Create + import */
 let uuid = existing?.uuid;
@@ -223,7 +267,7 @@ if (!uuid) {
 console.log(`\n→ Import vào ${db} (${uuid})…`);
 const im = wrangler(DST, ["d1", "execute", db, "--remote", "--file", sqlFile, "--yes"], { inherit: true });
 if (!im.ok) {
-  console.error(`✗ Import thất bại. Database đích ${uuid} có thể đang dở dang: xoá nó trên dashboard rồi chạy lại.`);
+  console.error(`✗ Import thất bại. Khi lỗi, D1 trả database đích ${uuid} về trạng thái trước import — sửa lỗi rồi chạy lại.`);
   process.exit(1);
 }
 for (const v of movedVirtual) {
