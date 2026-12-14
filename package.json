@@ -10,7 +10,8 @@
     "validate:content": "tsx scripts/validate-content.ts",
     "build:samples": "tsx scripts/build-samples.ts",
     "convert:pipeline": "tsx scripts/convert-pipeline-output.ts",
-    "convert:r2": "tsx scripts/convert-r2.ts"
+    "convert:r2": "tsx scripts/convert-r2.ts",
+    "d1:move": "tsx scripts/move-d1.ts"
   },
   "devDependencies": {
     "aws4fetch": "^1.0.20",

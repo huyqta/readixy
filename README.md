@@ -50,6 +50,17 @@ wrangler d1 execute learnixy-reader --remote --file out/r2-convert/bilingual_key
 Chi tiết: [readixy_docs/docs/bilingual_export_spec_vn.md](readixy_docs/docs/bilingual_export_spec_vn.md) mục 0.
 Bảo vệ nội dung khỏi bị cào + việc cần làm trên Cloudflare: [readixy_docs/docs/content_protection_vn.md](readixy_docs/docs/content_protection_vn.md).
 
+## Chuyển một database D1 sang account khác
+
+```bash
+pnpm d1:move --from <account id nguồn> --to <account id đích> --check   # chỉ kiểm tra đăng nhập + đếm dòng
+pnpm d1:move --from <account id nguồn> --to <account id đích>           # export → tạo → import → so số dòng
+```
+
+Mỗi account đăng nhập một lần vào một auth profile riêng của wrangler (trình duyệt tự mở). Script không xoá
+hay sửa database nguồn, không ghi đè database đích đã có dữ liệu, và xong thì tự điền `database_id` mới vào
+`apps/web/wrangler.jsonc`. Mặc định chuyển `vocabulary`; database khác thì thêm `--db <tên>`.
+
 ## Kết nối dữ liệu thật (R2 + D1)
 
 Nguồn `cloudflare` (`apps/web/lib/server/cloudflare-source.ts`) đọc:
