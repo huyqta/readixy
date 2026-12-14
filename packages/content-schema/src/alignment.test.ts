@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { checkAlignment } from "./alignment";
+import type { Chapter } from "./book";
+
+const en = "Alice was beginning to get very tired of sitting by her sister on the bank.";
+const vi = "Alice bắt đầu thấy chán ngắt khi cứ phải ngồi bên chị gái trên bờ sông.";
+const ch = (paragraphs: Chapter["paragraphs"]): Chapter => ({ schema_version: 1, book_id: "11", index: 0, paragraphs });
+
+describe("checkAlignment", () => {
+  it("cặp đoạn bình thường → không cảnh báo", () => {
+    const r = checkAlignment(ch([{ id: "p1", type: "text", en, vi }]));
+    expect(r).toMatchObject({ pairs: 1, warnings: [], suspectRatio: 0, longestRun: 0 });
+  });
+
+  it("lệch 1 đoạn → chuỗi tỉ lệ bất thường liền nhau", () => {
+    const long = en.repeat(4);
+    const longVi = vi.repeat(4);
+    // bản dịch bị dịch lên 1 vị trí: đoạn dài ghép với bản dịch ngắn và ngược lại
+    const r = checkAlignment(
+      ch([
+        { id: "p1", type: "text", en: long, vi },
+        { id: "p2", type: "text", en, vi: longVi },
+        { id: "p3", type: "text", en: long, vi },
+      ]),
+    );
+    expect(r.warnings.map((w) => w.kind)).toEqual(["ratio", "ratio", "ratio"]);
+    expect(r.longestRun).toBe(3);
+    expect(r.suspectRatio).toBe(1);
+  });
+
+  it("mỏ neo: tên giữ nguyên trong chương nhưng vắng mặt ở đúng đoạn → cảnh báo", () => {
+    const r = checkAlignment(
+      ch([
+        { id: "p1", type: "text", en: "Dinah was her cat, and Alice loved her very much indeed, you know.", vi: "Chuyện đó vốn chẳng có gì quá đỗi khác thường, ai cũng biết cả." },
+        { id: "p2", type: "text", en: "There was nothing so very remarkable in that, as everybody knows.", vi: "Dinah là con mèo nhà cô, và Alice thương nó vô cùng, bạn biết đấy." },
+      ]),
+    );
+    expect(r.warnings.map((w) => [w.paragraphId, w.kind])).toEqual([["p1", "anchor"]]);
+    expect(r.warnings[0].message).toContain("Dinah, Alice");
+  });
+
+  it("tên bị dịch (White Rabbit → Thỏ Trắng) không bị coi là mỏ neo", () => {
+    const r = checkAlignment(ch([{ id: "p1", type: "text", en: "The White Rabbit ran close by her in a great hurry.", vi: "Thỏ Trắng chạy vụt qua sát bên cô, vội vã vô cùng." }]));
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("thiếu một phía; bỏ qua note/separator và đoạn quá ngắn", () => {
+    const r = checkAlignment(
+      ch([
+        { id: "p1", type: "text", en },
+        { id: "p2", type: "text", vi },
+        { id: "p3", type: "note", vi: "[1] Chú thích." },
+        { id: "p4", type: "separator" },
+        { id: "p5", type: "text", en: "“Oh!”", vi: "“Ôi trời ơi, thật thế sao!”" },
+      ]),
+    );
+    expect(r.warnings.map((w) => [w.paragraphId, w.kind])).toEqual([["p1", "missing-vi"], ["p2", "missing-en"]]);
+  });
+});

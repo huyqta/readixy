@@ -76,3 +76,6 @@ body { -webkit-font-smoothing: antialiased; }
 @keyframes peek-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .peek-in { animation: peek-in 160ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .peek-in { animation: none; } }
+
+/* Một cặp đoạn có thể gồm nhiều đoạn gốc (bản dịch gộp/tách đoạn) — giữ xuống dòng. */
+.reader-en, .reader-vi { white-space: pre-line; }

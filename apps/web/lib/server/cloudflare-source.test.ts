@@ -48,9 +48,26 @@ const bookRow = {
   alternate_title: "Alice's Adventures in Wonderland", reading_level: null, summary: "Tóm tắt", translator: "Learnixy",
 };
 
-function setup() {
-  const r2 = fakeR2({ [`${index.epubKey}.index.json`]: JSON.stringify(index), [index.epubKey]: zip.bytes });
-  const catalog = fakeD1({ books: [bookRow] }, (sql, args, rows) => (sql.includes("WHERE b.id") ? rows.filter((r) => r.id === args[0]) : rows));
+const biManifest = {
+  schema_version: 1,
+  book_id: "11",
+  title: { en: "Alice's Adventures in Wonderland", vi: "Alice ở Xứ sở Thần tiên" },
+  languages: ["en", "vi"],
+  chapters: [{ index: 0, id: "s2", title: { en: "Down the Rabbit-Hole", vi: "Xuống hang Thỏ" }, path: "chapters/0.json" }],
+};
+const biChapter = {
+  schema_version: 1,
+  book_id: "11",
+  index: 0,
+  paragraphs: [
+    { id: "s2p1", en: "Alice was beginning to get very tired. She had nothing to do.", vi: "Alice bắt đầu thấy chán. Cô chẳng có việc gì làm." },
+    { id: "s2p2", type: "note", vi: "[1] Chú thích của người dịch." },
+  ],
+};
+
+function setup(extraBooks: Record<string, unknown>[] = [], extraR2: Record<string, string> = {}) {
+  const r2 = fakeR2({ [`${index.epubKey}.index.json`]: JSON.stringify(index), [index.epubKey]: zip.bytes, ...extraR2 });
+  const catalog = fakeD1({ books: [bookRow, ...extraBooks] }, (sql, args, rows) => (sql.includes("WHERE b.id") ? rows.filter((r) => r.id === args[0]) : rows));
   const dict = fakeD1({
     vocabulary_oxford: [
       { word: "rabbit", pos: "noun", level: "A2", ipa: "/ˈræbɪt/", definition_json: '[{"definition":"a small animal with long ears"}]' },
@@ -102,5 +119,53 @@ describe("cloudflare source", () => {
   it("mapCatalogRow: reading_level không phải CEFR thì bỏ qua", () => {
     expect(mapCatalogRow({ ...bookRow, reading_level: "Reading ease score: 98" }).cefrLevel).toBeUndefined();
     expect(mapCatalogRow({ ...bookRow, reading_level: "b1" }).cefrLevel).toBe("B1");
+  });
+});
+
+describe("A1: JSON song ngữ trên R2", () => {
+  const biRow = { ...bookRow, bilingual_key: "bilingual/11/" };
+  const files = {
+    "bilingual/11/manifest.json": JSON.stringify(biManifest),
+    "bilingual/11/chapters/0.json": JSON.stringify(biChapter),
+  };
+  const setupBi = (r2Files: Record<string, string> = files) => {
+    const s = setup([], r2Files);
+    // thay hàng sách 11 bằng bản có bilingual_key
+    const env = {
+      BOOKS: s.r2,
+      CATALOG_DB: fakeD1({ books: [biRow] }, (sql, args, rows) => (sql.includes("WHERE b.id") ? rows.filter((r) => r.id === args[0]) : rows)),
+      DICT_DB: s.dict,
+    } as unknown as CloudflareBindings;
+    return { src: createCloudflareSource(env), r2: s.r2 };
+  };
+
+  it("catalog đánh dấu hasEnglish khi có bilingual_key", () => {
+    expect(mapCatalogRow(biRow).hasEnglish).toBe(true);
+    expect(mapCatalogRow(bookRow).hasEnglish).toBe(false);
+  });
+
+  it("ưu tiên manifest + chương song ngữ, tự điền offset câu, không đụng tới EPUB", async () => {
+    const { src, r2 } = setupBi();
+    const m = (await src.getManifest("11"))!;
+    expect(m.languages).toEqual(["en", "vi"]);
+    expect(m.summary).toBe("Tóm tắt"); // bổ sung từ D1
+    const ch = (await src.getChapter("11", 0))!;
+    expect(ch.paragraphs[0].sentences?.en).toEqual([[0, 38], [39, 61]]);
+    expect(ch.paragraphs[0].sentences?.vi?.length).toBe(2);
+    expect(ch.paragraphs[1].type).toBe("note");
+    expect(ch.paragraphs[1].en).toBeUndefined();
+    expect(r2.calls.some((c) => c.key === index.epubKey)).toBe(false);
+  });
+
+  it("D1 có bilingual_key nhưng file chưa lên R2 → quay về EPUB", async () => {
+    const { src } = setupBi({});
+    const m = (await src.getManifest("11"))!;
+    expect(m.languages).toEqual(["vi"]);
+    expect((await src.getChapter("11", 1))?.paragraphs[0].vi).toMatch(/^Alice bắt đầu/);
+  });
+
+  it("book_id trong manifest lệch D1 → báo lỗi rõ ràng", async () => {
+    const { src } = setupBi({ ...files, "bilingual/11/manifest.json": JSON.stringify({ ...biManifest, book_id: "12" }) });
+    await expect(src.getManifest("11")).rejects.toThrow(/book_id=12/);
   });
 });

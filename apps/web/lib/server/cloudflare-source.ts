@@ -1,4 +1,13 @@
-import { chapterSchema, type BookSummary, type CefrLevel, type Chapter, type DictEntry } from "@readixy/content-schema";
+import {
+  chapterSchema,
+  fillSentenceSpans,
+  manifestSchema,
+  type BookManifest,
+  type BookSummary,
+  type CefrLevel,
+  type Chapter,
+  type DictEntry,
+} from "@readixy/content-schema";
 import type { ContentSource } from "./content-source";
 import { epubIndexSchema, indexToManifest, spineChapters, type EpubIndex } from "./epub/book-index";
 import { xhtmlToParagraphs } from "./epub/xhtml";
@@ -8,7 +17,8 @@ import { groupRows, rowsToEntry, type OxfordRow } from "./oxford-dict";
 /**
  * Nguồn dữ liệu thật:
  *  - CATALOG_DB (D1 "learnixy-reader"): bảng books + book_metadata
- *  - BOOKS (R2): file EPUB (bản dịch tiếng Việt) + file index.json (offset từng entry trong zip)
+ *  - BOOKS (R2): JSON song ngữ (phương án A1, ưu tiên) tại `<bilingual_key>/manifest.json` + `chapters/*.json`;
+ *    sách chưa xuất song ngữ thì đọc EPUB bản dịch + file index (offset từng entry trong zip)
  *  - DICT_DB (D1 "vocabulary"): bảng vocabulary_oxford
  */
 
@@ -45,7 +55,7 @@ export const INDEX_KEY_CANDIDATES = (bookId: string, epubKey: string) => [
 ];
 
 const CATALOG_COLUMNS = `b.id, b.title, b.author, b.language, b.has_vi, b.gutenberg_en_id, b.chapter_count,
-  b.cover_key, b.epub_key, m.alternate_title, m.reading_level, m.summary, m.translator`;
+  b.cover_key, b.epub_key, b.bilingual_key, m.alternate_title, m.reading_level, m.summary, m.translator`;
 
 const CATALOG_SQL = `SELECT ${CATALOG_COLUMNS}
   FROM books b LEFT JOIN book_metadata m ON m.book_id = b.id
@@ -81,8 +91,8 @@ export function mapCatalogRow(r: Row): BookSummary {
     chapterCount: Number(r.chapter_count ?? 0),
     coverUrl: coverUrl(r.cover_key),
     hasTranslation: Number(r.has_vi ?? 0) === 1,
-    // Kho hiện tại chỉ có EPUB bản dịch → chưa có văn bản tiếng Anh song song.
-    hasEnglish: lang === "en",
+    // Có JSON song ngữ (A1) thì mới đọc song ngữ / tra từ được.
+    hasEnglish: lang === "en" || Boolean(str(r.bilingual_key)),
   };
 }
 
@@ -106,22 +116,38 @@ class Lru<V> {
 }
 
 export function createCloudflareSource(env: CloudflareBindings): ContentSource {
-  const indexCache = new Lru<{ index: EpubIndex; row: Row }>(200);
+  type Loaded =
+    | { kind: "bilingual"; row: Row; prefix: string; manifest: BookManifest }
+    | { kind: "epub"; row: Row; index: EpubIndex };
+  const cache = new Lru<Loaded>(200);
 
-  async function loadBook(bookId: string) {
-    const hit = indexCache.get(bookId);
+  async function loadBilingual(row: Row, prefix: string): Promise<Loaded | null> {
+    const obj = await env.BOOKS.get(`${prefix}/manifest.json`);
+    if (!obj) return null; // D1 đã đánh dấu nhưng file chưa lên R2 → dùng EPUB
+    const manifest = manifestSchema.parse(await obj.json());
+    if (manifest.book_id !== String(row.id)) {
+      throw new Error(`manifest tại ${prefix} có book_id=${manifest.book_id}, khác D1 (${String(row.id)})`);
+    }
+    return { kind: "bilingual", row, prefix, manifest };
+  }
+
+  async function loadEpub(row: Row): Promise<Loaded> {
+    for (const key of INDEX_KEY_CANDIDATES(String(row.id), String(row.epub_key))) {
+      const obj = await env.BOOKS.get(key);
+      if (obj) return { kind: "epub", row, index: epubIndexSchema.parse(await obj.json()) };
+    }
+    throw new Error(`Không tìm thấy file index cho sách ${String(row.id)} (epub_key=${String(row.epub_key)})`);
+  }
+
+  async function loadBook(bookId: string): Promise<Loaded | null> {
+    const hit = cache.get(bookId);
     if (hit) return hit;
     const row = await env.CATALOG_DB.prepare(BOOK_SQL).bind(bookId).first();
     if (!row) return null;
-    for (const key of INDEX_KEY_CANDIDATES(bookId, String(row.epub_key))) {
-      const obj = await env.BOOKS.get(key);
-      if (!obj) continue;
-      const index = epubIndexSchema.parse(await obj.json());
-      const value = { index, row };
-      indexCache.set(bookId, value);
-      return value;
-    }
-    throw new Error(`Không tìm thấy file index cho sách ${bookId} (epub_key=${String(row.epub_key)})`);
+    const prefix = str(row.bilingual_key)?.replace(/\/+$/, "");
+    const value = (prefix && (await loadBilingual(row, prefix))) || (await loadEpub(row));
+    cache.set(bookId, value);
+    return value;
   }
 
   return {
@@ -135,7 +161,18 @@ export function createCloudflareSource(env: CloudflareBindings): ContentSource {
     async getManifest(bookId) {
       const book = await loadBook(bookId);
       if (!book) return null;
-      const { index, row } = book;
+      const { row } = book;
+      if (book.kind === "bilingual") {
+        // Manifest của pipeline là chuẩn cho nội dung; D1 bổ sung thông tin còn thiếu.
+        const m = book.manifest;
+        return {
+          ...m,
+          author: m.author ?? str(row.author),
+          summary: m.summary ?? str(row.summary),
+          title: { vi: m.title.vi ?? str(row.title), en: m.title.en ?? str(row.alternate_title) },
+        };
+      }
+      const { index } = book;
       const gid = Number(row.gutenberg_en_id);
       return indexToManifest(index, {
         titleVi: str(row.title),
@@ -150,6 +187,14 @@ export function createCloudflareSource(env: CloudflareBindings): ContentSource {
     async getChapter(bookId, i): Promise<Chapter | null> {
       const book = await loadBook(bookId);
       if (!book) return null;
+      if (book.kind === "bilingual") {
+        const ref = book.manifest.chapters[i];
+        if (!ref) return null;
+        const obj = await env.BOOKS.get(`${book.prefix}/${ref.path}`);
+        if (!obj) throw new Error(`Thiếu file chương ${book.prefix}/${ref.path}`);
+        const chapter = chapterSchema.parse(await obj.json());
+        return { ...chapter, paragraphs: fillSentenceSpans(chapter.paragraphs) };
+      }
       const { index } = book;
       const ch = spineChapters(index)[i];
       if (!ch) return null;

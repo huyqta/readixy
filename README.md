@@ -43,4 +43,7 @@ Các bước:
 2. Kiểm tra `INDEX_KEY_CANDIDATES` (key của file index trên R2) trong `cloudflare-source.ts`.
 3. `pnpm --filter @readixy/web cf:preview` để chạy thử trên workerd, `cf:deploy` để deploy.
 
+Xuất dữ liệu song ngữ từ pipeline (phương án A1): `readixy_docs/docs/bilingual_export_spec_vn.md`.
+Chạy `pnpm tsx scripts/export-json-schema.ts` sau khi sửa schema để cập nhật `packages/content-schema/json-schema/`.
+
 Các giả định còn mở: `readixy_docs/docs/final_solution_vn.md`, mục 11.

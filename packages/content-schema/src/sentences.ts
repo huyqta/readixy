@@ -26,3 +26,17 @@ function pushTrimmed(text: string, s: number, e: number, out: Array<[number, num
   while (e > s && /\s/.test(text[e - 1])) e--;
   if (e > s) out.push([s, e]);
 }
+
+/** Điền offset câu cho các đoạn còn thiếu — pipeline không bắt buộc phải tự tính. */
+export function fillSentenceSpans<P extends { en?: string; vi?: string; sentences?: { en?: Array<[number, number]>; vi?: Array<[number, number]> } }>(
+  paragraphs: P[],
+): P[] {
+  return paragraphs.map((p) => {
+    const sentences = { ...p.sentences };
+    for (const lang of ["en", "vi"] as const) {
+      const text = p[lang];
+      if (text && !sentences[lang]) sentences[lang] = splitSentences(text);
+    }
+    return Object.keys(sentences).length ? { ...p, sentences } : p;
+  });
+}

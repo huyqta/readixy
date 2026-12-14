@@ -291,6 +291,8 @@ Nguồn: `sample_manifest_pg11.index.json`, `sample_chapter_pg11.xhtml`, schema 
 
 **Khuyến nghị: A1** — nếu pipeline dịch theo từng đoạn thì việc xuất thêm cặp `en/vi` thường rẻ hơn nhiều so với căn lại sau.
 
+> ✅ **Đã chốt A1 (14/12/2026).** Đặc tả cho pipeline: [`bilingual_export_spec_vn.md`](bilingual_export_spec_vn.md). App đọc `bilingual/<book_id>/…` khi `books.bilingual_key` được đặt (migration `apps/web/d1/catalog-migrations/0001_add_bilingual_key.sql`), chưa có thì tự dùng EPUB — xuất dần được, không cần dừng app.
+
 **(B) Nghĩa tiếng Việt cho từ điển** — người học VN cần nghĩa Việt.
 - B1 (khuyến nghị): sinh nghĩa Việt **một lần** cho ~5.000 từ bằng LLM (vài USD), lưu vào cột mới, có người duyệt các từ A1–B1.
 - B2: chỉ dùng định nghĩa tiếng Anh + AI giải thích theo ngữ cảnh (M4).
