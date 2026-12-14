@@ -61,6 +61,7 @@ Mỗi account đăng nhập một lần vào một auth profile riêng của wra
 hay sửa database nguồn, không ghi đè database đích đã có dữ liệu, và xong thì tự điền `database_id` mới vào
 `apps/web/wrangler.jsonc`. Mặc định chuyển `vocabulary`; database khác thì thêm `--db <tên>`.
 Chỉ chuyển một số bảng: `--tables vocabulary_oxford` (Readixy chỉ cần bảng từ điển).
+Chép thêm bảng chưa có vào database đích đã có dữ liệu: `--add --tables <các bảng mới>`.
 
 ## Kết nối dữ liệu thật (R2 + D1)
 

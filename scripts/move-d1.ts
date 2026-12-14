@@ -1,8 +1,9 @@
 /**
  * Chuyển một database D1 sang account Cloudflare khác (export → create → import → so số dòng).
  *
- *   pnpm d1:move --from <account nguồn> --to <account đích> [--db vocabulary] [--tables a,b]
+ *   pnpm d1:move --from <account nguồn> --to <account đích> [--db vocabulary] [--tables a,b] [--add]
  *                [--check] [--keep-file] [--no-update-config]
+ * - --add: chép thêm các bảng CHƯA có vào database đích đã có dữ liệu (bảng đã có thì từ chối).
  *
  * - Dùng wrangler cài trong repo (apps/web), gọi thẳng bằng node — không qua lối tắt npx/.bin
  *   (lối tắt này hỏng trên shell MSYS2/Git Bash của Windows).
@@ -185,15 +186,27 @@ if (movedVirtual.length) console.log(`  ⚠ Bảng ảo (sẽ tạo lại, cần
 /* 2. Đích */
 const dstDbs = ensureAccess(DST);
 const existing = dstDbs.find((d) => d.name === db);
+const addMode = has("add");
+let filled = false;
 if (existing) {
-  const filled = [...counts(DST, tables(DST).map((t) => t.name)).values()].some((n) => n > 0);
-  if (filled) {
+  const dstTables = tables(DST).map((t) => t.name);
+  filled = [...counts(DST, dstTables).values()].some((n) => n > 0);
+  if (filled && !addMode) {
     console.error(`\n✗ Account đích đã có database "${db}" (${existing.uuid}) CÓ dữ liệu. Không ghi đè.`);
-    console.error("  Nếu đó là bản chuyển trước: kiểm tra lại rồi điền id này vào wrangler.jsonc. Muốn làm lại: xoá nó trên dashboard.");
+    console.error("  Chép thêm bảng CHƯA có ở đích: thêm --add và --tables <các bảng mới>.");
+    console.error("  Muốn làm lại từ đầu: xoá database đích trên dashboard rồi chạy lại.");
+    process.exit(1);
+  }
+  // --add: chỉ thêm bảng mới, không bao giờ đụng vào bảng đã có ở đích
+  const clash = [...realTables, ...movedVirtual.map((v) => v.name)].filter((t) => dstTables.includes(t));
+  if (addMode && clash.length) {
+    console.error(`\n✗ Đích đã có bảng: ${clash.join(", ")}. --add chỉ chép bảng chưa có — bỏ chúng khỏi --tables.`);
     process.exit(1);
   }
 }
-console.log(`✓ Đích: đăng nhập được${existing ? `, đã có database "${db}" trống (${existing.uuid}) — sẽ import vào đó` : ""}`);
+console.log(
+  `✓ Đích: đăng nhập được${existing ? `, đã có database "${db}" (${existing.uuid})${filled ? " — chỉ THÊM bảng mới" : " trống — sẽ import vào đó"}` : ""}`,
+);
 
 if (has("check")) {
   console.log("\n(--check) Đăng nhập cả hai account ổn. Chạy lại không có --check để chuyển.");
