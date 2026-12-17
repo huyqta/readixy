@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "book_id": "vi-only-sample",
+  "title": {
+    "vi": "Sách chỉ có tiếng Việt (Bản mẫu)"
+  },
+  "author": "Readixy",
+  "languages": [
+    "vi"
+  ],
+  "categories": [],
+  "translation": {
+    "lang": "vi",
+    "translator": "Readixy (dev sample)",
+    "license": "sample"
+  },
+  "chapters": [
+    {
+      "index": 0,
+      "id": "s1",
+      "title": {
+        "vi": "Chương mẫu"
+      },
+      "path": "chapters/0.json"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "book_id": "aesop-fables-sample",
+  "gutenberg_id": 21,
+  "title": {
+    "en": "Aesop's Fables (Sample)",
+    "vi": "Truyện ngụ ngôn Aesop (Bản mẫu)"
+  },
+  "author": "Aesop",
+  "cefr_level": "A2",
+  "categories": [
+    "fiction/fable/classic"
+  ],
+  "translation": {
+    "lang": "vi",
+    "translator": "Readixy (dev sample)",
+    "license": "sample"
+  },
+  "languages": [
+    "en",
+    "vi"
+  ],
+  "word_count": 270,
+  "chapters": [
+    {
+      "index": 0,
+      "id": "ch-1",
+      "title": {
+        "en": "The Fox and the Grapes",
+        "vi": "Cáo và chùm nho"
+      },
+      "word_count": 56,
+      "path": "chapters/0.json"
+    },
+    {
+      "index": 1,
+      "id": "ch-2",
+      "title": {
+        "en": "The Hare and the Tortoise",
+        "vi": "Thỏ và Rùa"
+      },
+      "word_count": 134,
+      "path": "chapters/1.json"
+    },
+    {
+      "index": 2,
+      "id": "ch-3",
+      "title": {
+        "en": "The Ants and the Grasshopper",
+        "vi": "Đàn Kiến và Châu Chấu"
+      },
+      "word_count": 80,
+      "path": "chapters/2.json"
+    }
+  ]
+}

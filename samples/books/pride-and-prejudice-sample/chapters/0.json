@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "book_id": "pride-and-prejudice-sample",
+  "index": 0,
+  "paragraphs": [
+    {
+      "id": "c1p0001",
+      "type": "text",
+      "en": "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.",
+      "vi": "Ai cũng thừa nhận một chân lý rằng một người đàn ông độc thân có tài sản lớn ắt hẳn đang cần một người vợ.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            117
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            106
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0002",
+      "type": "text",
+      "en": "However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered the rightful property of some one or other of their daughters.",
+      "vi": "Dù cảm nghĩ hay quan điểm của người đàn ông ấy chẳng mấy ai biết khi anh ta mới đến một vùng, chân lý này đã in sâu trong đầu các gia đình quanh đó đến mức anh ta được xem là tài sản chính đáng của cô con gái nào đó trong nhà họ.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            257
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            229
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0003",
+      "type": "text",
+      "en": "“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”",
+      "vi": "“Ông Bennet thân mến,” một hôm bà vợ nói với ông, “ông đã nghe tin trang viên Netherfield cuối cùng cũng có người thuê chưa?”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            106
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            125
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0004",
+      "type": "text",
+      "en": "Mr. Bennet replied that he had not.",
+      "vi": "Ông Bennet đáp rằng ông chưa nghe.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            35
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            34
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0005",
+      "type": "text",
+      "en": "“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”",
+      "vi": "“Có người thuê rồi đấy,” bà đáp lại; “vì bà Long vừa ghé qua đây và kể cho tôi nghe hết mọi chuyện.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            92
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            100
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0006",
+      "type": "text",
+      "en": "Mr. Bennet made no answer.",
+      "vi": "Ông Bennet không trả lời.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            26
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0007",
+      "type": "text",
+      "en": "“Do you not want to know who has taken it?” cried his wife impatiently.",
+      "vi": "“Ông không muốn biết ai đã thuê sao?” bà vợ sốt ruột kêu lên.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            43
+          ],
+          [
+            44,
+            71
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            37
+          ],
+          [
+            38,
+            61
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0008",
+      "type": "text",
+      "en": "“You want to tell me, and I have no objection to hearing it.”",
+      "vi": "“Bà muốn kể cho tôi, và tôi chẳng phản đối việc nghe đâu.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            61
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            58
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0009",
+      "type": "text",
+      "en": "This was invitation enough.",
+      "vi": "Thế là đủ để bà bắt đầu.",
+      "sentences": {
+        "en": [
+          [
+            0,
+            27
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            24
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0010",
+      "type": "text",
+      "en": "“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England; that he came down on Monday in a chaise and four to see the place, and was so much delighted with it, that he agreed with Mr. Morris immediately; that he is to take possession before Michaelmas, and some of his servants are to be in the house by the end of next week.”",
+      "vi": "“Ông nhà ơi, ông phải biết là bà Long bảo Netherfield được một chàng trai trẻ giàu có ở miền bắc nước Anh thuê; rằng anh ta đến hôm thứ Hai trên cỗ xe bốn ngựa để xem chỗ ấy, và thích đến nỗi đồng ý ngay với ông Morris; rằng anh ta sẽ dọn vào trước lễ Thánh Michael, và vài người hầu sẽ có mặt ở nhà vào cuối tuần sau.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            398
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            319
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0011",
+      "type": "text",
+      "en": "“What is his name?”",
+      "vi": "“Anh ta tên gì?”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            19
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            16
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0012",
+      "type": "text",
+      "en": "“Bingley.”",
+      "vi": "“Bingley.”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            10
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0013",
+      "type": "text",
+      "en": "“Is he married or single?”",
+      "vi": "“Anh ta đã có vợ hay còn độc thân?”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            26
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "c1p0014",
+      "type": "text",
+      "en": "“Oh! Single, my dear, to be sure! A single man of large fortune; four or five thousand a year. What a fine thing for our girls!”",
+      "vi": "“Ồ! Độc thân chứ, ông nhà! Một người độc thân giàu có; bốn năm nghìn bảng mỗi năm. Thật tốt cho các con gái nhà mình!”",
+      "sentences": {
+        "en": [
+          [
+            0,
+            4
+          ],
+          [
+            5,
+            33
+          ],
+          [
+            34,
+            94
+          ],
+          [
+            95,
+            128
+          ]
+        ],
+        "vi": [
+          [
+            0,
+            3
+          ],
+          [
+            4,
+            26
+          ],
+          [
+            27,
+            82
+          ],
+          [
+            83,
+            118
+          ]
+        ]
+      }
+    }
+  ]
+}

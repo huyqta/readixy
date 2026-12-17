@@ -1,0 +1,26 @@
+{
+  "name": "readixy",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @readixy/web dev",
+    "build": "pnpm --filter @readixy/web build",
+    "test": "pnpm -r test && vitest run --root . scripts",
+    "typecheck": "pnpm -r typecheck",
+    "validate:content": "tsx scripts/validate-content.ts",
+    "build:samples": "tsx scripts/build-samples.ts",
+    "convert:pipeline": "tsx scripts/convert-pipeline-output.ts",
+    "convert:r2": "tsx scripts/convert-r2.ts",
+    "sync:epubs": "tsx scripts/sync-r2-epubs.ts",
+    "d1:move": "tsx scripts/move-d1.ts",
+    "align:epubs": "tsx scripts/align-epubs.ts"
+  },
+  "devDependencies": {
+    "aws4fetch": "^1.0.20",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  },
+  "type": "module"
+}

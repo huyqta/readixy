@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "book_id": "vi-only-sample",
+  "index": 0,
+  "paragraphs": [
+    {
+      "id": "s1p1",
+      "type": "text",
+      "vi": "Đây là một chương mẫu chỉ có bản tiếng Việt, giống các sách EPUB hiện có trên kho.¹",
+      "sentences": {
+        "vi": [
+          [
+            0,
+            83
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s1p2",
+      "type": "separator"
+    },
+    {
+      "id": "s1p3",
+      "type": "text",
+      "vi": "Khi có văn bản tiếng Anh song song, sách sẽ tự bật chế độ đọc song ngữ và tra từ.",
+      "sentences": {
+        "vi": [
+          [
+            0,
+            81
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s1p4",
+      "type": "heading",
+      "vi": "Chú thích",
+      "sentences": {
+        "vi": [
+          [
+            0,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "s1p5",
+      "type": "note",
+      "vi": "[1] Ví dụ về chú thích cuối chương.",
+      "sentences": {
+        "vi": [
+          [
+            0,
+            35
+          ]
+        ]
+      }
+    }
+  ]
+}

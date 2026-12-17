@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* Màu theo theme đọc; mọi component dùng token (bg-bg, text-fg, …) thay vì mã màu cứng. */
+:root {
+  --bg: #faf8f3;
+  --fg: #1f1d1a;
+  --muted: #6d685f;
+  --card: #ffffff;
+  --border: #e6e1d6;
+  --accent: #2f6f5e;
+  --accent-fg: #ffffff;
+  --learning: #c27c0e;
+  --mastered: rgba(46, 160, 90, 0.2);
+  --peek: rgba(47, 111, 94, 0.07);
+  color-scheme: light;
+}
+[data-theme="sepia"] {
+  --bg: #f4ecd8; --fg: #3b2f1e; --muted: #7a6a50; --card: #fbf5e6; --border: #e0d2b0;
+  --accent: #8a5a2b; --learning: #b26b00; --mastered: rgba(76, 150, 70, 0.22); --peek: rgba(138, 90, 43, 0.08);
+}
+[data-theme="dark"] {
+  --bg: #1c1e21; --fg: #e4e1da; --muted: #9b978f; --card: #25282c; --border: #363a40;
+  --accent: #74c7a8; --accent-fg: #0f241d; --learning: #e7b158; --mastered: rgba(116, 199, 168, 0.22);
+  --peek: rgba(116, 199, 168, 0.08);
+  color-scheme: dark;
+}
+[data-theme="amoled"] {
+  --bg: #000000; --fg: #d6d3cc; --muted: #8b877f; --card: #0e0e0e; --border: #262626;
+  --accent: #74c7a8; --accent-fg: #0f241d; --learning: #e7b158; --mastered: rgba(116, 199, 168, 0.2);
+  --peek: rgba(116, 199, 168, 0.07);
+  color-scheme: dark;
+}
+[data-theme="green"] {
+  --bg: #e4efe0; --fg: #1f2d1c; --muted: #5d6d58; --card: #eef6eb; --border: #c9dcc2;
+  --accent: #2f6f4a; --learning: #a8650a; --mastered: rgba(47, 111, 74, 0.2); --peek: rgba(47, 111, 74, 0.08);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-literata), ui-serif, Georgia, serif;
+}
+
+html, body { background: var(--bg); color: var(--fg); }
+body { -webkit-font-smoothing: antialiased; }
+
+/* ---- Memory Highlight & Word Lens ---- */
+.reader-en [data-w] { cursor: pointer; border-radius: 3px; }
+.reader-en [data-w]:hover { background: var(--peek); }
+.w-learning {
+  text-decoration: underline dashed var(--learning);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  position: relative;
+}
+.w-mastered { background: var(--mastered); box-shadow: 0 0 0 2px var(--mastered); }
+/* Word Lens: rê chuột vào từ đang học để thấy nghĩa ngắn (desktop) */
+@media (hover: hover) {
+  .w-learning[data-gloss]:hover::after {
+    content: attr(data-gloss);
+    position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    white-space: nowrap; max-width: 20rem; overflow: hidden; text-overflow: ellipsis;
+    font: 500 0.75rem/1.4 var(--font-inter), system-ui, sans-serif;
+    background: var(--fg); color: var(--bg); padding: 2px 8px; border-radius: 6px;
+    pointer-events: none; z-index: 20;
+  }
+}
+.word-active { background: var(--accent) !important; color: var(--accent-fg); }
+
+@keyframes peek-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.peek-in { animation: peek-in 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .peek-in { animation: none; } }
+
+/* Một cặp đoạn có thể gồm nhiều đoạn gốc (bản dịch gộp/tách đoạn) — giữ xuống dòng. */
+.reader-en, .reader-vi { white-space: pre-line; }

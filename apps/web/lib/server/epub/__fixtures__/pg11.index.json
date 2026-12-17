@@ -1,0 +1,198 @@
+{
+  "bookId": "11",
+  "epubKey": "11/Alice_o_Xu_so_Than_tien_pg11_vi.epub",
+  "metadata": {
+    "title": "Alice ở Xứ sở Thần tiên",
+    "author": "Lewis Carroll",
+    "language": "vi",
+    "identifier": "urn:uuid:307fd7b6-4c74-42f3-b5e8-8a651213bfbd"
+  },
+  "toc": [
+    {
+      "label": "Bìa sách",
+      "href": "OEBPS/cover.xhtml"
+    },
+    {
+      "label": "Alice ở Xứ sở Thần tiên",
+      "href": "OEBPS/ch_001.xhtml"
+    },
+    {
+      "label": "Chương 1: Xuống hang Thỏ",
+      "href": "OEBPS/ch_002.xhtml"
+    },
+    {
+      "label": "Chương 2: Hồ Nước Mắt",
+      "href": "OEBPS/ch_003.xhtml"
+    },
+    {
+      "label": "Chương 3: Cuộc đua Bầu cử và Câu chuyện Dài",
+      "href": "OEBPS/ch_004.xhtml"
+    },
+    {
+      "label": "Chương 4: Thỏ Trắng sai chú Thằn lằn Bill",
+      "href": "OEBPS/ch_005.xhtml"
+    },
+    {
+      "label": "Chương 5: Lời khuyên của Sâu Bướm",
+      "href": "OEBPS/ch_006.xhtml"
+    },
+    {
+      "label": "Chương 6: Chú Lợn và Hạt tiêu",
+      "href": "OEBPS/ch_007.xhtml"
+    },
+    {
+      "label": "Chương 7: Tiệc trà Điên",
+      "href": "OEBPS/ch_008.xhtml"
+    },
+    {
+      "label": "Chương 8: Sân Croquet của Nữ Hoàng",
+      "href": "OEBPS/ch_009.xhtml"
+    },
+    {
+      "label": "Chương 9: Câu chuyện của Rùa Giả",
+      "href": "OEBPS/ch_010.xhtml"
+    },
+    {
+      "label": "Chương 10: Điệu nhảy Tôm hùm",
+      "href": "OEBPS/ch_011.xhtml"
+    },
+    {
+      "label": "Chương 11: Ai đã ăn trộm bánh Tart?",
+      "href": "OEBPS/ch_012.xhtml"
+    },
+    {
+      "label": "Chương 12: Lời khai của Alice",
+      "href": "OEBPS/ch_013.xhtml"
+    }
+  ],
+  "spine": [
+    "OEBPS/cover.xhtml",
+    "OEBPS/ch_001.xhtml",
+    "OEBPS/ch_002.xhtml",
+    "OEBPS/ch_003.xhtml",
+    "OEBPS/ch_004.xhtml",
+    "OEBPS/ch_005.xhtml",
+    "OEBPS/ch_006.xhtml",
+    "OEBPS/ch_007.xhtml",
+    "OEBPS/ch_008.xhtml",
+    "OEBPS/ch_009.xhtml",
+    "OEBPS/ch_010.xhtml",
+    "OEBPS/ch_011.xhtml",
+    "OEBPS/ch_012.xhtml",
+    "OEBPS/ch_013.xhtml"
+  ],
+  "entries": {
+    "mimetype": {
+      "fileName": "mimetype",
+      "compressionMethod": 0,
+      "compressedSize": 20,
+      "uncompressedSize": 20,
+      "localHeaderOffset": 0
+    },
+    "OEBPS/nav.xhtml": {
+      "fileName": "OEBPS/nav.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 680,
+      "uncompressedSize": 1632,
+      "localHeaderOffset": 920
+    },
+    "OEBPS/cover.xhtml": {
+      "fileName": "OEBPS/cover.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 372,
+      "uncompressedSize": 601,
+      "localHeaderOffset": 3232
+    },
+    "OEBPS/ch_001.xhtml": {
+      "fileName": "OEBPS/ch_001.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 468,
+      "uncompressedSize": 790,
+      "localHeaderOffset": 3651
+    },
+    "OEBPS/ch_002.xhtml": {
+      "fileName": "OEBPS/ch_002.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 6845,
+      "uncompressedSize": 19191,
+      "localHeaderOffset": 4167
+    },
+    "OEBPS/ch_003.xhtml": {
+      "fileName": "OEBPS/ch_003.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 7468,
+      "uncompressedSize": 19422,
+      "localHeaderOffset": 11060
+    },
+    "OEBPS/ch_004.xhtml": {
+      "fileName": "OEBPS/ch_004.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 6797,
+      "uncompressedSize": 18147,
+      "localHeaderOffset": 18576
+    },
+    "OEBPS/ch_005.xhtml": {
+      "fileName": "OEBPS/ch_005.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 8647,
+      "uncompressedSize": 23068,
+      "localHeaderOffset": 25421
+    },
+    "OEBPS/ch_006.xhtml": {
+      "fileName": "OEBPS/ch_006.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 7031,
+      "uncompressedSize": 19862,
+      "localHeaderOffset": 34116
+    },
+    "OEBPS/ch_007.xhtml": {
+      "fileName": "OEBPS/ch_007.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 8311,
+      "uncompressedSize": 23627,
+      "localHeaderOffset": 41195
+    },
+    "OEBPS/ch_008.xhtml": {
+      "fileName": "OEBPS/ch_008.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 7884,
+      "uncompressedSize": 23026,
+      "localHeaderOffset": 49554
+    },
+    "OEBPS/ch_009.xhtml": {
+      "fileName": "OEBPS/ch_009.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 7539,
+      "uncompressedSize": 20555,
+      "localHeaderOffset": 57486
+    },
+    "OEBPS/ch_010.xhtml": {
+      "fileName": "OEBPS/ch_010.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 8066,
+      "uncompressedSize": 22831,
+      "localHeaderOffset": 65073
+    },
+    "OEBPS/ch_011.xhtml": {
+      "fileName": "OEBPS/ch_011.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 6727,
+      "uncompressedSize": 19313,
+      "localHeaderOffset": 73187
+    },
+    "OEBPS/ch_012.xhtml": {
+      "fileName": "OEBPS/ch_012.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 6276,
+      "uncompressedSize": 17201,
+      "localHeaderOffset": 79962
+    },
+    "OEBPS/ch_013.xhtml": {
+      "fileName": "OEBPS/ch_013.xhtml",
+      "compressionMethod": 8,
+      "compressedSize": 6895,
+      "uncompressedSize": 18810,
+      "localHeaderOffset": 86286
+    }
+  }
+}
