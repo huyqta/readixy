@@ -18,6 +18,7 @@ import {
 export interface CatalogQuery {
   q?: string;
   level?: CefrLevel;
+  category?: string;
   limit?: number;
   offset?: number;
 }
@@ -30,8 +31,9 @@ export interface ContentSource {
   lookupWord(word: string): Promise<DictEntry | null>;
 }
 
-export function matchesQuery(b: BookSummary, { q, level }: CatalogQuery): boolean {
+export function matchesQuery(b: BookSummary, { q, level, category }: CatalogQuery): boolean {
   if (level && b.cefrLevel !== level) return false;
+  if (category && !b.categories.includes(category)) return false;
   if (!q) return true;
   const needle = q.trim().toLowerCase();
   return [b.title.en, b.title.vi, b.author].some((s) => s?.toLowerCase().includes(needle));

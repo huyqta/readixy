@@ -7,7 +7,7 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "vars": {
     // "sample": dữ liệu mẫu đóng gói sẵn; "cloudflare": đọc R2 + D1 thật.
-    "CONTENT_SOURCE": "sample"
+    "CONTENT_SOURCE": "cloudflare"
   },
   // Dev với dữ liệu thật mà không cần copy: thêm "remote": true vào từng binding (wrangler 4).
   "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "gutenberg" }],

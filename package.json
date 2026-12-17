@@ -11,6 +11,7 @@
     "build:samples": "tsx scripts/build-samples.ts",
     "convert:pipeline": "tsx scripts/convert-pipeline-output.ts",
     "convert:r2": "tsx scripts/convert-r2.ts",
+    "sync:epubs": "tsx scripts/sync-r2-epubs.ts",
     "d1:move": "tsx scripts/move-d1.ts",
     "align:epubs": "tsx scripts/align-epubs.ts"
   },

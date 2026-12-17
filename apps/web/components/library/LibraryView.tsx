@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CEFR_LEVELS, type BookSummary } from "@readixy/content-schema";
+import { BOOK_CATEGORIES } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { primaryTitle } from "@/lib/display";
 import { BookCover } from "./BookCover";
@@ -10,9 +11,10 @@ interface Props {
   books: BookSummary[];
   q?: string;
   level?: string;
+  category?: string;
 }
 
-export function LibraryView({ books, q, level }: Props) {
+export function LibraryView({ books, q, level, category }: Props) {
   const progress = useLiveQuery(async () => new Map((await db.progress.toArray()).map((p) => [p.bookId, p])), []);
   const continueReading = books
     .map((b) => ({ book: b, p: progress?.get(b.bookId) }))
@@ -45,8 +47,21 @@ export function LibraryView({ books, q, level }: Props) {
           className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-accent/40"
         />
         <select
+          name="category"
+          defaultValue={category ?? ""}
+          onChange={(e) => e.currentTarget.form?.requestSubmit()}
+          className="h-10 rounded-lg border border-border bg-card px-3 text-sm"
+          aria-label="Thể loại"
+        >
+          <option value="">Mọi thể loại</option>
+          {BOOK_CATEGORIES.map((c) => (
+            <option key={c.id} value={c.id}>{c.label}</option>
+          ))}
+        </select>
+        <select
           name="level"
           defaultValue={level ?? ""}
+          onChange={(e) => e.currentTarget.form?.requestSubmit()}
           className="h-10 rounded-lg border border-border bg-card px-3 text-sm"
           aria-label="Trình độ"
         >

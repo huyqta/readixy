@@ -8,9 +8,11 @@ import {
   type Chapter,
   type DictEntry,
 } from "@readixy/content-schema";
+import { categoriesFromMetadata } from "../categories";
 import type { ContentSource } from "./content-source";
 import { epubIndexSchema, indexToManifest, spineChapters, type EpubIndex } from "./epub/book-index";
 import { xhtmlToParagraphs } from "./epub/xhtml";
+import { buildEpubIndex } from "./epub/zip-index";
 import { readZipEntry } from "./epub/zip-range";
 import { groupRows, rowsToEntry, type OxfordRow } from "./oxford-dict";
 
@@ -37,6 +39,7 @@ interface R2Body {
 }
 interface R2Like {
   get(key: string, options?: { range?: { offset: number; length: number } }): Promise<R2Body | null>;
+  head?(key: string): Promise<{ size: number } | null>;
 }
 export interface CloudflareBindings {
   BOOKS: R2Like;
@@ -55,11 +58,12 @@ export const INDEX_KEY_CANDIDATES = (bookId: string, epubKey: string) => [
 ];
 
 const CATALOG_COLUMNS = `b.id, b.title, b.author, b.language, b.has_vi, b.gutenberg_en_id, b.chapter_count,
-  b.cover_key, b.epub_key, b.bilingual_key, m.alternate_title, m.reading_level, m.summary, m.translator`;
+  b.cover_key, b.epub_key, b.bilingual_key, m.alternate_title, m.reading_level, m.summary, m.translator, m.loc_class, m.subjects_json`;
 
 const CATALOG_SQL = `SELECT ${CATALOG_COLUMNS}
   FROM books b LEFT JOIN book_metadata m ON m.book_id = b.id
-  WHERE (?1 IS NULL OR b.title LIKE ?1 OR b.author LIKE ?1 OR m.alternate_title LIKE ?1)
+  WHERE (b.bilingual_key IS NOT NULL OR (b.epub_key IS NOT NULL AND b.epub_key NOT LIKE 'http%'))
+    AND (?1 IS NULL OR b.title LIKE ?1 OR b.author LIKE ?1 OR m.alternate_title LIKE ?1)
     AND (?2 IS NULL OR m.reading_level = ?2)
   ORDER BY b.created_at DESC
   LIMIT ?3 OFFSET ?4`;
@@ -89,7 +93,7 @@ export function mapCatalogRow(r: Row): BookSummary {
     title: lang === "en" ? { en: String(r.title) } : { vi: String(r.title), en: str(r.alternate_title) },
     author: str(r.author),
     cefrLevel: level && CEFR.test(level) ? (level as CefrLevel) : undefined,
-    categories: [],
+    categories: categoriesFromMetadata(str(r.loc_class), str(r.subjects_json)),
     chapterCount: Number(r.chapter_count ?? 0),
     coverUrl: coverUrl(r.id, r.cover_key),
     hasTranslation: Number(r.has_vi ?? 0) === 1,
@@ -137,12 +141,34 @@ export function createCloudflareSource(env: CloudflareBindings): ContentSource {
     return { kind: "bilingual", row, prefix, manifest };
   }
 
-  async function loadEpub(row: Row): Promise<Loaded> {
-    for (const key of INDEX_KEY_CANDIDATES(String(row.id), String(row.epub_key))) {
+  async function loadEpub(row: Row): Promise<Loaded | null> {
+    const bookId = String(row.id);
+    const epubKey = str(row.epub_key);
+    if (!epubKey || /^https?:\/\//i.test(epubKey)) return null;
+
+    for (const key of INDEX_KEY_CANDIDATES(bookId, epubKey)) {
       const obj = await env.BOOKS.get(key);
       if (obj) return { kind: "epub", row, index: epubIndexSchema.parse(await obj.json()) };
     }
-    throw new Error(`Không tìm thấy file index cho sách ${String(row.id)} (epub_key=${String(row.epub_key)})`);
+
+    // Chưa có file .index.json dựng sẵn trên R2 → đọc trực tiếp Central Directory + OPF từ EPUB.
+    if (env.BOOKS.head) {
+      const meta = await env.BOOKS.head(epubKey);
+      if (!meta) return null;
+      const index = await buildEpubIndex(bookId, epubKey, meta.size, async (offset, length) => {
+        const obj = await env.BOOKS.get(epubKey, { range: { offset, length } });
+        return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
+      });
+      return { kind: "epub", row, index };
+    }
+
+    const full = await env.BOOKS.get(epubKey);
+    if (!full) return null;
+    const bytes = new Uint8Array(await full.arrayBuffer());
+    const index = await buildEpubIndex(bookId, epubKey, bytes.byteLength, async (offset, length) =>
+      bytes.subarray(offset, Math.min(bytes.byteLength, offset + length)),
+    );
+    return { kind: "epub", row, index };
   }
 
   async function loadBook(bookId: string): Promise<Loaded | null> {
@@ -152,16 +178,19 @@ export function createCloudflareSource(env: CloudflareBindings): ContentSource {
     if (!row) return null;
     const prefix = str(row.bilingual_key)?.replace(/\/+$/, "");
     const value = (prefix && (await loadBilingual(row, prefix))) || (await loadEpub(row));
+    if (!value) return null;
     cache.set(bookId, value);
     return value;
   }
 
   return {
-    async listCatalog({ q, level, limit = 50, offset = 0 }) {
+    async listCatalog({ q, level, category, limit = 50, offset = 0 }) {
       const { results } = await env.CATALOG_DB.prepare(CATALOG_SQL)
-        .bind(q ? `%${q}%` : null, level ?? null, limit, offset)
+        .bind(q ? `%${q}%` : null, level ?? null, category ? 500 : limit, category ? 0 : offset)
         .all();
-      return results.map(mapCatalogRow);
+      const mapped = results.map(mapCatalogRow);
+      if (!category) return mapped;
+      return mapped.filter((b) => b.categories.includes(category)).slice(offset, offset + limit);
     },
 
     async getManifest(bookId) {

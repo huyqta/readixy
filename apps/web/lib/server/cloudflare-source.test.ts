@@ -174,4 +174,76 @@ describe("A1: JSON song ngữ trên R2", () => {
     const { src } = setupBi({ ...files, "bilingual/11/manifest.json": JSON.stringify({ ...biManifest, book_id: "12" }) });
     await expect(src.getManifest("11")).rejects.toThrow(/book_id=12/);
   });
+
+  it("chưa có .index.json trên R2 → tự đọc EPUB, tắt song ngữ và vẫn đọc tiếng Việt", async () => {
+    const epubFiles: Record<string, string> = {
+      mimetype: "application/epub+zip",
+      "META-INF/container.xml": `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
+      "OEBPS/content.opf": `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Alice ở Xứ sở Thần tiên</dc:title><dc:creator>Lewis Carroll</dc:creator><dc:language>vi</dc:language></metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="c1" href="ch_001.xhtml" media-type="application/xhtml+xml"/></manifest><spine toc="ncx"><itemref idref="c1"/></spine></package>`,
+      "OEBPS/toc.ncx": `<?xml version="1.0" encoding="utf-8"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap><navPoint id="n1"><navLabel><text>Chương 1: Xuống hang Thỏ</text></navLabel><content src="ch_001.xhtml"/></navPoint></navMap></ncx>`,
+      "OEBPS/ch_001.xhtml": fx("pg11_ch_002.xhtml"),
+    };
+    const baseZip = buildZip(epubFiles, { store: ["mimetype"] });
+    const cdChunks: Buffer[] = [];
+    for (const e of Object.values(baseZip.entries)) {
+      const nameBuf = Buffer.from(e.fileName, "utf8");
+      const cdh = Buffer.alloc(46);
+      cdh.writeUInt32LE(0x02014b50, 0);
+      cdh.writeUInt16LE(e.compressionMethod, 10);
+      cdh.writeUInt32LE(e.compressedSize, 20);
+      cdh.writeUInt32LE(e.uncompressedSize, 24);
+      cdh.writeUInt16LE(nameBuf.length, 28);
+      cdh.writeUInt32LE(e.localHeaderOffset, 42);
+      cdChunks.push(cdh, nameBuf);
+    }
+    const cdBuf = Buffer.concat(cdChunks);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(Object.keys(baseZip.entries).length, 8);
+    eocd.writeUInt16LE(Object.keys(baseZip.entries).length, 10);
+    eocd.writeUInt32LE(cdBuf.length, 12);
+    eocd.writeUInt32LE(baseZip.bytes.length, 16);
+    const fullZip = new Uint8Array(Buffer.concat([Buffer.from(baseZip.bytes), cdBuf, eocd]));
+
+    const r2 = fakeR2({ "11/alice.epub": fullZip });
+    const env = {
+      BOOKS: { ...r2, async head(k: string) { return k === "11/alice.epub" ? { size: fullZip.byteLength } : null; } },
+      CATALOG_DB: fakeD1({ books: [{ ...bookRow, epub_key: "11/alice.epub" }] }, (sql, args, rows) =>
+        sql.includes("WHERE b.id") ? rows.filter((r) => r.id === args[0]) : rows,
+      ),
+      DICT_DB: fakeD1({ vocabulary_oxford: [] }),
+    } as unknown as CloudflareBindings;
+    const src = createCloudflareSource(env);
+    const m = (await src.getManifest("11"))!;
+    expect(m.languages).toEqual(["vi"]);
+    expect(m.chapters[0].title.vi).toBe("Chương 1: Xuống hang Thỏ");
+    const ch = (await src.getChapter("11", 0))!;
+    expect(ch.paragraphs[0].vi).toMatch(/^Alice bắt đầu/);
+  });
+
+  it("epub_key là URL ngoài (http...) → trả null (404) thay vì lỗi 500", async () => {
+    const { src } = setup([{ ...bookRow, id: "21", epub_key: "https://www.gutenberg.org/cache/epub/21/pg21-images-3.epub" }]);
+    expect(await src.getManifest("21")).toBeNull();
+  });
+
+  it("mapCatalogRow và listCatalog suy ra & lọc theo thể loại từ loc_class / subjects_json", async () => {
+    const childRow = {
+      ...bookRow,
+      id: "11",
+      loc_class: "PZ: Language and Literatures: Juvenile belles lettres",
+      subjects_json: '["Fantasy fiction","Children\'s stories"]',
+    };
+    const philRow = {
+      ...bookRow,
+      id: "10",
+      loc_class: "BS: Philosophy, Psychology, Religion",
+      subjects_json: '["Bible"]',
+    };
+    expect(mapCatalogRow(childRow).categories).toEqual(["children", "literature"]);
+    expect(mapCatalogRow(philRow).categories).toEqual(["philosophy"]);
+
+    const { src } = setup([philRow]);
+    const r = await src.listCatalog({ category: "philosophy" });
+    expect(r.map((b) => b.bookId)).toEqual(["10"]);
+  });
 });
