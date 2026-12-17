@@ -11,6 +11,7 @@ import { primaryTitle, secondaryTitle } from "@/lib/display";
 import { useApplyTheme, useMediaQuery } from "@/lib/hooks";
 import { computePercent, saveProgress } from "@/lib/progress";
 import { useEffectiveSettings, useSettings } from "@/lib/settings";
+import { syncWithServer, useAuthUser, usePersonalLibrary } from "@/lib/sync";
 import { lemmatizerReady } from "@/lib/lemmatize";
 import { buildVocabIndex } from "@/lib/vocab";
 import { Popover } from "../common/Popover";
@@ -26,6 +27,9 @@ interface Props {
 
 export function Reader({ manifest, requestedChapter }: Props) {
   const bookId = manifest.book_id;
+  const user = useAuthUser();
+  const { byId, upsertBook, removeBook } = usePersonalLibrary(Boolean(user));
+  const savedEntry = byId.get(bookId);
   const settings = useEffectiveSettings(bookId);
   const updateSettings = useSettings((s) => s.update);
   useApplyTheme(settings.theme);
@@ -205,6 +209,22 @@ export function Reader({ manifest, requestedChapter }: Props) {
                 <option key={m.id} value={m.id}>{m.label}</option>
               ))}
             </select>}
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  void (savedEntry ? removeBook(bookId) : upsertBook(bookId, { shelf: "reading" }));
+                  void syncWithServer();
+                }}
+                className={`h-9 rounded-lg px-2.5 text-sm transition-colors ${
+                  savedEntry ? "bg-accent/15 text-accent" : "hover:bg-border/50"
+                }`}
+                title={savedEntry ? "Đã lưu trong tủ sách (bấm để bỏ)" : "Lưu vào tủ sách"}
+                aria-label={savedEntry ? "Đã lưu trong tủ sách" : "Lưu vào tủ sách"}
+              >
+                {savedEntry ? "★" : "☆"}
+              </button>
+            )}
             <button
               data-popover-trigger
               onClick={() => setPanel(panel === "toc" ? null : "toc")}

@@ -5,6 +5,7 @@ import { CEFR_LEVELS, type BookSummary } from "@readixy/content-schema";
 import { BOOK_CATEGORIES } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { primaryTitle } from "@/lib/display";
+import { useAuthUser, usePersonalLibrary } from "@/lib/sync";
 import { BookCover } from "./BookCover";
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
 }
 
 export function LibraryView({ books, q, level, category }: Props) {
+  const user = useAuthUser();
+  const { byId, upsertBook, removeBook } = usePersonalLibrary(Boolean(user));
   const progress = useLiveQuery(async () => new Map((await db.progress.toArray()).map((p) => [p.bookId, p])), []);
   const continueReading = books
     .map((b) => ({ book: b, p: progress?.get(b.bookId) }))
@@ -79,9 +82,10 @@ export function LibraryView({ books, q, level, category }: Props) {
         <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {books.map((b) => {
             const p = progress?.get(b.bookId);
+            const saved = byId.get(b.bookId);
             return (
-              <li key={b.bookId}>
-                <Link href={`/read/${b.bookId}`} className="group block space-y-2">
+              <li key={b.bookId} className="group relative">
+                <Link href={`/read/${b.bookId}`} className="block space-y-2">
                   <div className="transition-transform group-hover:-translate-y-0.5">
                     <BookCover book={b} />
                   </div>
@@ -95,6 +99,20 @@ export function LibraryView({ books, q, level, category }: Props) {
                     {p && <ProgressBar percent={p.percent} />}
                   </div>
                 </Link>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => void (saved ? removeBook(b.bookId) : upsertBook(b.bookId, { shelf: p ? "reading" : "want" }))}
+                    className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs shadow-sm backdrop-blur transition-opacity ${
+                      saved
+                        ? "bg-accent text-accent-fg opacity-100"
+                        : "bg-bg/85 text-fg opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    }`}
+                    title={saved ? "Bỏ khỏi tủ sách" : "Lưu vào tủ sách"}
+                  >
+                    {saved ? "✓" : "+"}
+                  </button>
+                )}
               </li>
             );
           })}

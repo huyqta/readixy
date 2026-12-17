@@ -1,26 +1,59 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "readixy-web",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "vars": {
-    // "sample": dữ liệu mẫu đóng gói sẵn; "cloudflare": đọc R2 + D1 thật.
-    "CONTENT_SOURCE": "cloudflare"
-  },
-  // Dev với dữ liệu thật mà không cần copy: thêm "remote": true vào từng binding (wrangler 4).
-  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "gutenberg" }],
-  // Chống cào (lib/server/guard.ts): giới hạn request API nội dung mỗi 60 giây.
-  // Đếm theo từng PoP của Cloudflare (gần đúng) — hạn mức theo ngày trong D1 mới là lớp chặn chính.
-  "ratelimits": [
-    { "name": "RL_SESSION", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
-    { "name": "RL_IP", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }
-  ],
-  // Bí mật ký phiên đọc — KHÔNG ghi vào file này: `wrangler secret put READER_SESSION_SECRET`
-  "d1_databases": [
-    { "binding": "CATALOG_DB", "database_name": "learnixy-reader", "database_id": "fd9f5207-8869-47b8-89de-30b241fefd80" },
-    // Bản sao bảng vocabulary_oxford (chuyển bằng `pnpm d1:move`); bản gốc vẫn ở account của Learnixy.
-    { "binding": "DICT_DB", "database_name": "vocabulary", "database_id": "6c20d4c9-4bd4-49c1-9006-929302f96898" }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "readixy-web",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"vars": {
+		// "sample": dữ liệu mẫu đóng gói sẵn; "cloudflare": đọc R2 + D1 thật.
+		"CONTENT_SOURCE": "cloudflare"
+	},
+	// Dev với dữ liệu thật mà không cần copy: thêm "remote": true vào từng binding (wrangler 4).
+	"r2_buckets": [
+		{
+			"binding": "BOOKS",
+			"bucket_name": "gutenberg"
+		}
+	],
+	// Chống cào (lib/server/guard.ts): giới hạn request API nội dung mỗi 60 giây.
+	// Đếm theo từng PoP của Cloudflare (gần đúng) — hạn mức theo ngày trong D1 mới là lớp chặn chính.
+	"ratelimits": [
+		{
+			"name": "RL_SESSION",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 60,
+				"period": 60
+			}
+		},
+		{
+			"name": "RL_IP",
+			"namespace_id": "1002",
+			"simple": {
+				"limit": 300,
+				"period": 60
+			}
+		}
+	],
+	// Bí mật ký phiên đọc — KHÔNG ghi vào file này: `wrangler secret put READER_SESSION_SECRET`
+	"d1_databases": [
+		{
+			"binding": "CATALOG_DB",
+			"database_name": "learnixy-reader",
+			"database_id": "fd9f5207-8869-47b8-89de-30b241fefd80"
+		},
+		// Bản sao bảng vocabulary_oxford (chuyển bằng `pnpm d1:move`); bản gốc vẫn ở account của Learnixy.
+		{
+			"binding": "DICT_DB",
+			"database_name": "vocabulary",
+			"database_id": "6c20d4c9-4bd4-49c1-9006-929302f96898"
+		}
+	]
 }
